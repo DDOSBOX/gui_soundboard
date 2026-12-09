@@ -1,0 +1,1067 @@
+SoundboardGUI = SoundboardGUI or {}
+
+SoundboardGUI.STATIC_CATEGORIES = {
+	{ name = "CUSTOM / SPECIAL", mode = "sfx", items = {
+		{
+			ids = {
+				"Play_hos_witch_scream", "Play_hos_witch_startled", "Play_hos_witch_attack", "Play_hos_witch_anger",
+				"Play_l4d_witch_scream", "Play_l4d_witch_startled", "Play_l4d_witch_attack", "Play_l4d_witch_anger",
+				"hos_witch_scream", "hos_witch_startled", "hos_witch_attack", "hos_witch_anger",
+				"l4d_witch_scream", "l4d_witch_startled", "l4d_witch_attack", "l4d_witch_anger",
+				"witch_scream", "witch_startled", "witch_attack", "witch_anger", "witch_rage",
+				"Play_witch_scream", "Play_witch_startled", "Play_witch_attack"
+			},
+			id = "Play_hos_witch_scream",
+			auto_match = { "witch", "l4d" },
+			name = "[No Mercy] Witch Scream (Startled)",
+			mode = "sfx",
+			map_hint = "No Mercy"
+		},
+		{
+			ids = {
+				"Play_hos_witch_cry", "Play_hos_witch_idle", "Play_hos_witch_sob",
+				"Play_l4d_witch_cry", "Play_l4d_witch_idle",
+				"hos_witch_cry", "hos_witch_idle",
+				"l4d_witch_cry", "l4d_witch_idle",
+				"witch_cry", "witch_idle", "Play_witch_cry"
+			},
+			id = "Play_hos_witch_cry",
+			auto_match = { "witch_cry", "witch_idle", "cry" },
+			name = "[No Mercy] Witch Cry (Loop)",
+			mode = "sfx",
+			map_hint = "No Mercy"
+		},
+		{
+			ids = {
+				"party_music", "dia_party_music", "music_party", "club_music",
+				"disco_music", "dance_music", "dia_dancefloor", "i_will_give_you_my_all",
+				"Play_party_music", "Play_dia_party_music"
+			},
+			id = "party_music",
+			auto_match = { "party", "dance", "club", "disco", "music" },
+			name = "[Diamond Heist] Dancefloor Music",
+			mode = "sfx",
+			map_hint = "Diamond Heist"
+		},
+	}},
+	{ name = "HEISTERS (ALL HEAR)", mode = "say", items = {
+		{ id = "a01x_any", name = "Let's do this!" }, { id = "g90", name = "Fight on, lads!" },
+		{ id = "g29", name = "Swearing" }, { id = "g60", name = "Devastated swearing" },
+		{ id = "s05x_sin", name = "Thanks" }, { id = "f21x_sin", name = "Follow me" },
+		{ id = "f11e_plu", name = "Somebody help me" }, { id = "g80x_plu", name = "Need a Medic Bag" },
+		{ id = "g81x_plu", name = "Need an Ammo Bag" }, { id = "s02x_plu", name = "Medic Bag here" },
+		{ id = "s01x_plu", name = "Ammo Bag here" }, { id = "s07x_sin", name = "*Tasing gurgle / scream*" },
+		{ id = "g43x_any", name = "*Bleedout / Down scream*" }, { id = "s09c", name = "Bot Revive (3rd down)" },
+		{ id = "f02b_sin", name = "Down, you fucking hear me!" }, { id = "f07b_sin", name = "Out of the line of fire!" },
+		{ id = "f30x_any", name = "Spot: Bulldozer!" }, { id = "f31x_any", name = "Spot: Shield!" },
+		{ id = "f32x_any", name = "Spot: Taser!" }, { id = "f33x_any", name = "Spot: Cloaker!" },
+		{ id = "f34x_any", name = "Spot: Sniper!" }, { id = "g17", name = "Can't stay, let's GTFO!" },
+		{ id = "g22", name = "This drill sucks" }, { id = "g24", name = "Victory cheers!" },
+		{ id = "g26", name = "Use your cable ties" }, { id = "g27", name = "No civilian casualties" },
+		{ id = "g50", name = "Assault incoming" }, { id = "g68", name = "We're overrun!" },
+		{ id = "g70", name = "Cops on the scene" }, { id = "i01x_any", name = "Whisper: Come on..." },
+		{ id = "s20x_sin", name = "Cuffed, I'll lockpick" }, { id = "s21x_sin", name = "Cuffs off, I'm free" },
+		{ id = "s32x_sin", name = "Out of cable ties" }, { id = "s40x_sin", name = "Last trip mine" },
+		{ id = "e02x_sin", name = "[Wolf] Don't stop, get up!" }, { id = "s11x_sin", name = "[Wolf] Keep me covered!" },
+		{ id = "s11x_plu", name = "[Wolf] Got my back?" }, { id = "g71", name = "[Chains] Chopper Insertion" },
+		{ id = "s05b_sin", name = "[Hox] Would've died" }, { id = "s05a_sin", name = "[Hox] Patch me up" },
+	}},
+	{ name = "HEIST QUOTES (ALL)", mode = "say", items = {
+		{ id = "fwb_80", name = "[FWB] This is a robbery!" }, { id = "fwb_75", name = "[FWB] Lot of money!" },
+		{ id = "fwb_03", name = "[FWB] Give me keycard" }, { id = "fwb_12", name = "[FWB] Blow the wall!" },
+		{ id = "fwb_34", name = "[FWB] Thermite burning!" }, { id = "fwb_51", name = "[FWB] Vault is open!" },
+		{ id = "str_40", name = "[STR] Shut the fuck up Matt!" }, { id = "str_18", name = "[STR] Get the fuck out Matt!" },
+		{ id = "str_21", name = "[STR] Burn, burn! (BBQ)" }, { id = "str_31", name = "[STR] You piece of shit!" },
+		{ id = "str_05", name = "[STR] Keep moving!" }, { id = "str_50", name = "[STR] Chopper is here!" },
+		{ id = "apa_39", name = "[APA] Clear the roof!" }, { id = "apa_21", name = "[APA] Hey, sup?" },
+		{ id = "apa_29", name = "[APA] Burn this place!" }, { id = "apa_10", name = "[APA] Saw the door!" },
+		{ id = "apa_55", name = "[APA] Panic room secured!" }, { id = "bri_12", name = "[BRI] Oh no! No no no!" },
+		{ id = "bri_24", name = "[BRI] How about weather?" }, { id = "bri_50", name = "[BRI] Scuba time! Dive!" },
+		{ id = "bri_08", name = "[BRI] Convoy hit!" }, { id = "bri_33", name = "[BRI] Light the flare!" },
+		{ id = "dia_45", name = "[DIA] Fuck, seen us!" }, { id = "dia_23", name = "[DIA] Come to daddy" },
+		{ id = "dia_80", name = "[DIA] Don't push button!!" }, { id = "dia_85", name = "[DIA] My precious..." },
+		{ id = "dia_12", name = "[DIA] Party crashers!" }, { id = "dia_60", name = "[DIA] Big diamond!" },
+		{ id = "slh_35", name = "[SLH] Holy shit! Load up!" }, { id = "slh_15", name = "[SLH] Murkies!" },
+		{ id = "slh_04", name = "[SLH] Ambush!" }, { id = "slh_22", name = "[SLH] Hook the safe!" },
+		{ id = "cft_02", name = "[CFT] Hi Mitchell / BBQ" }, { id = "cft_01", name = "[CFT] He's barbecuing" },
+		{ id = "cft_37", name = "[CFT] Garden Hose Joke" }, { id = "cft_29", name = "[CFT] Payday!" },
+		{ id = "cft_26", name = "[CFT] Wolf FUCK!!" }, { id = "cft_14", name = "[CFT] Printing plates!" },
+		{ id = "und_18", name = "[UND] Codes!" }, { id = "und_39", name = "[UND] Hookers and blow" },
+		{ id = "und_40", name = "[UND] Waaahooo!!" }, { id = "und_07", name = "[UND] Taxman is here!" },
+		{ id = "hos_06", name = "[HOS] *Cough* Throat" }, { id = "hos_02", name = "[HOS] BRACE FOR IMPACT!" },
+		{ id = "hos_15", name = "[HOS] Elevator moving!" }, { id = "hos_30", name = "[HOS] Blood sample!" },
+	}},
+	{ name = "BAIN (MOD/LOCAL)", mode = "sfx", items = {
+		{ id = "Play_ban_p01", name = "Point of No Return" }, { id = "Play_ban_b10", name = "Tough assault" },
+		{ id = "Play_ban_b11", name = "Good assault" }, { id = "Play_ban_b12", name = "Great assault!" },
+		{ id = "Play_ban_c01", name = "Watch your background" }, { id = "Play_ban_c02", name = "Don't shoot civilians" },
+		{ id = "Play_ban_c03", name = "You're going postal!" }, { id = "Play_ban_q01a", name = "Dallas is down!" },
+		{ id = "Play_ban_q01b", name = "Chains is in a pickle!" }, { id = "Play_ban_q01c", name = "Wolf knocked down!" },
+		{ id = "Play_ban_q01d", name = "Hoxton's in trouble!" }, { id = "Play_ban_q02a", name = "Dallas is back!" },
+		{ id = "Play_ban_q02b", name = "Chains is back!" }, { id = "Play_ban_q02c", name = "Wolf is back!" },
+		{ id = "Play_ban_q02d", name = "Hoxton is back!" }, { id = "Play_ban_h02", name = "Hostage trade" },
+		{ id = "Play_ban_h02a", name = "Trade Dallas" }, { id = "Play_ban_h02b", name = "Trade Chains" },
+		{ id = "Play_ban_h02c", name = "Trade Wolf" }, { id = "Play_ban_h02d", name = "Trade Hoxton" },
+		{ id = "Play_ban_d01", name = "Hacking device jammed" }, { id = "Play_ban_s04", name = "Cloakers sent in" },
+		{ id = "Play_ban_s05", name = "Special units deployed" }, { id = "Play_ban_g01", name = "Guys, get moving!" },
+		{ id = "Play_ban_g02", name = "Keep it up!" }, { id = "Play_ban_r01", name = "Assault is over" },
+	}},
+	{ name = "SPECIALS & COPS", mode = "sfx", items = {
+		{ id = "shield_identification", name = "Shield Entrance SFX" }, { id = "taser_charge", name = "Taser Charging SFX" },
+		{ id = "taser_shock", name = "Taser Shock SFX" }, { id = "cloaker_detect_mono", name = "Cloaker Charge Whine!" },
+		{ id = "cloaker_detect_stop", name = "Cloaker Whine Stop" }, { id = "clk_punch_3rd_person_3p", name = "Cloaker Kick SFX" },
+		{ id = "bdz_c01x_plu", name = "Bulldozer Contact" }, { id = "bdz_visor_break", name = "Dozer Visor Break" },
+		{ id = "cm1_a01x_any", name = "Civ Scream (Male 1)" }, { id = "cm2_a01x_any", name = "Civ Scream (Male 2)" },
+		{ id = "cf1_a01x_any", name = "Civ Scream (Female 1)" }, { id = "cf2_a01x_any", name = "Civ Scream (Female 2)" },
+		{ id = "th1_c01x_plu", name = "Gangsters Contact" }, { id = "sw2_m01x_plu", name = "SWAT: Retreat!" },
+		{ id = "sw2_s01x_sin", name = "SWAT: Surrendering" }, { id = "sw1_g90", name = "SWAT: Fire! Fire!" },
+	}},
+	{ name = "SFX: UI & HUD", mode = "sfx", items = {
+		{ id = "menu_enter", name = "Menu Enter" }, { id = "menu_exit", name = "Menu Exit" },
+		{ id = "selection_next", name = "Selection Next" }, { id = "selection_previous", name = "Selection Previous" },
+		{ id = "highlight", name = "Button Highlight" }, { id = "confirm_sound", name = "Confirm Sound" },
+		{ id = "cancel_sound", name = "Cancel Sound" }, { id = "zoom_in", name = "Zoom In" },
+		{ id = "zoom_out", name = "Zoom Out" }, { id = "box_tick", name = "Checkbox Tick" },
+		{ id = "box_untick", name = "Checkbox Untick" }, { id = "slider_increase", name = "Slider Increase" },
+		{ id = "slider_decrease", name = "Slider Decrease" }, { id = "slider_grab", name = "Slider Grab" },
+		{ id = "slider_release", name = "Slider Release" }, { id = "count_1", name = "Cash Counter Tick" },
+		{ id = "count_1_finished", name = "Cash Counter Done" }, { id = "cash_drop", name = "Cash Drop" },
+		{ id = "money_throw", name = "Money Throw" }, { id = "item_buy", name = "Item Buy" },
+		{ id = "item_sell", name = "Item Sell" }, { id = "perk_level_up", name = "Level Up!" },
+		{ id = "award_earned", name = "Challenge / Award!" }, { id = "prompt_enter", name = "Prompt Enter" },
+		{ id = "prompt_exit", name = "Prompt Exit" }, { id = "chat_message", name = "Chat Message Beep" },
+		{ id = "last_10_seconds_warning", name = "Last 10s Warning" }, { id = "camera_monitor_change", name = "Camera Switch" },
+		{ id = "jingle_bells", name = "Jingle Bells" },
+	}},
+	{ name = "SFX: GEAR & COMBAT", mode = "sfx", items = {
+		{ id = "c4_beep", name = "C4 Beep" }, { id = "c4_plant", name = "C4 Plant" },
+		{ id = "c4_explode", name = "C4 Explosion" }, { id = "trip_mine_attach", name = "Trip Mine Attach" },
+		{ id = "trip_mine_beep_on", name = "Trip Mine Arm Beep" }, { id = "trip_mine_explode", name = "Trip Mine Explosion" },
+		{ id = "ammo_bag_drop", name = "Ammo Bag Drop" }, { id = "ammo_bag_take", name = "Ammo Bag Take" },
+		{ id = "doctor_bag_drop", name = "Medic Bag Drop" }, { id = "doctor_bag_take", name = "Medic Bag Heal" },
+		{ id = "sentry_gun_fire", name = "Sentry Gun Fire" }, { id = "sentry_gun_destroy", name = "Sentry Destroyed" },
+		{ id = "cable_tie_apply", name = "Cable Tie Apply" }, { id = "barricade_place", name = "Place Barricade" },
+		{ id = "drill_start", name = "Drill Start" }, { id = "drill_loop", name = "Drill Loop" },
+		{ id = "drill_jammed", name = "Drill Jammed!" }, { id = "drill_fix", name = "Drill Fixed" },
+		{ id = "drill_done", name = "Drill Done" }, { id = "glass_break", name = "Glass Break" },
+		{ id = "glass_shatter", name = "Glass Shatter" }, { id = "heart_beat", name = "Heart Beat (Low HP)" },
+		{ id = "heart_beat_stop", name = "Heart Beat STOP" }, { id = "player_hit", name = "Player Hit" },
+		{ id = "bullet_hit_armor", name = "Bullet Hit Armor" }, { id = "bullet_hit_flesh", name = "Bullet Hit Flesh" },
+		{ id = "melee_hit", name = "Melee Hit" }, { id = "melee_swing", name = "Melee Swing" },
+		{ id = "out_of_ammo_click", name = "Dry Fire Click" }, { id = "mask_on", name = "Mask On" },
+		{ id = "mask_off", name = "Mask Off" }, { id = "m79_fire", name = "GL40 (M79) Fire" },
+		{ id = "bull_fire", name = "Bronco .44 Shot" }, { id = "hk21_fire", name = "Brenner 21 Shot" },
+		{ id = "remington_fire", name = "Reinbeck Shotgun" }, { id = "mossberg_fire", name = "Locomotive 12G" },
+		{ id = "m4_fire", name = "AMCAR-4 Shot" }, { id = "ak47_fire", name = "AK Shot" },
+		{ id = "m14_fire", name = "M308 Shot" }, { id = "mp5_fire", name = "Compact-5 Shot" },
+		{ id = "mac11_fire", name = "Mark 11 Shot" }, { id = "c45_fire", name = "Crosskill .45 Shot" },
+		{ id = "beretta_fire", name = "B9-S Shot" },
+	}},
+}
+
+SoundboardGUI.VOICES = {
+	{ char = nil, fallback = nil, label = "DEFAULT" },
+	{ char = "german", fallback = "rb1", label = "WOLF" },
+	{ char = "american", fallback = "rb2", label = "DALLAS" },
+	{ char = "spanish", fallback = "rb4", label = "CHAINS" },
+	{ char = "russian", fallback = "rb3", label = "HOXTON" },
+}
+
+SoundboardGUI.CATEGORIES = SoundboardGUI.CATEGORIES or {}
+SoundboardGUI._visible = false
+SoundboardGUI._cat_idx = 2
+SoundboardGUI._voice_idx = 1
+SoundboardGUI._mode = "say"
+SoundboardGUI._search = ""
+SoundboardGUI._scroll = 0
+SoundboardGUI._cat_buttons = {}
+SoundboardGUI._item_buttons = {}
+SoundboardGUI._status = "Ready"
+SoundboardGUI._last_sfx_id = nil
+SoundboardGUI._live_map_events = {}
+SoundboardGUI._last_say_t = 0
+SoundboardGUI._peer_sources = SoundboardGUI._peer_sources or {}
+
+local SYNC_PREFIX = "[GSB_SFX]:"
+
+local WEAPON_LABELS = {
+	beretta92 = "B9-S", c45 = "Crosskill", raging_bull = "Bronco",
+	m4 = "AMCAR-4", ak47 = "AK", m14 = "M308",
+	mp5 = "Compact-5", mac11 = "Mark 11", r870_shotgun = "Reinbeck",
+	mossberg = "Locomotive", hk21 = "Brenner 21", m79 = "GL40",
+	trip_mine = "TripMine", sentry_gun = "Sentry"
+}
+
+local function is_valid_event_name(s)
+	if type(s) ~= "string" then return false end
+	local len = #s
+	if len < 3 or len > 64 then return false end
+	if not string.match(s, "^[%w_]+$") then return false end
+	local low = string.lower(s)
+	if low == "none" or low == "nil" or low == "default" or low == "true" or low == "false" then return false end
+	if low == "normal" or low == "hard" or low == "overkill" or low == "overkill_145" or low == "easy" then return false end
+	if low == "primary" or low == "secondary" or low == "equipments" or low == "bullet" or low == "explosion" then return false end
+	return true
+end
+
+function SoundboardGUI:_send_native_peer_sound(event_id, skip_prefix)
+	local player = managers and managers.player and managers.player:player_unit()
+	if not alive(player) then return false end
+
+	-- 1) Standard unit say RPC (vanilla clients receive and play via PlayerSound:say)
+	if player:network() then
+		pcall(function()
+			player:network():send("say", event_id)
+		end)
+	end
+
+	-- 2) Session-level native RPCs if exposed in current PDTH / DAHM build
+	if managers and managers.network and managers.network:session() then
+		local sess = managers.network:session()
+		pcall(function()
+			if sess.send_to_peers_synched then
+				sess:send_to_peers_synched("say", player, event_id)
+			end
+		end)
+		pcall(function()
+			if sess.send_to_peers then
+				sess:send_to_peers("play_sound_event", player, event_id)
+			end
+		end)
+		pcall(function()
+			if sess.send_to_peers then
+				sess:send_to_peers("sync_sound_event", player, event_id)
+			end
+		end)
+		pcall(function()
+			if sess.send_to_peers then
+				sess:send_to_peers("unit_sound_play", player, event_id)
+			end
+		end)
+	end
+
+	return true
+end
+
+function SoundboardGUI:_resolve_char_voice(char_name)
+	if not char_name then return nil end
+	if managers and managers.criminals and managers.criminals.character_static_data_by_name then
+		local ok, sdata = pcall(function() return managers.criminals:character_static_data_by_name(char_name) end)
+		if ok and type(sdata) == "table" and type(sdata.voice) == "string" and sdata.voice ~= "" then
+			return sdata.voice
+		end
+	end
+	if tweak_data and tweak_data.character and tweak_data.character[char_name] then
+		local cdata = tweak_data.character[char_name]
+		if type(cdata.voice) == "string" and cdata.voice ~= "" then return cdata.voice end
+		if type(cdata.speech_prefix) == "string" and cdata.speech_prefix ~= "" then return cdata.speech_prefix end
+	end
+	return nil
+end
+
+function SoundboardGUI:_get_default_player_voice()
+	if managers and managers.criminals and managers.criminals.local_character_name then
+		local ok, cname = pcall(function() return managers.criminals:local_character_name() end)
+		if ok and cname then
+			local v = self:_resolve_char_voice(cname)
+			if v then return v end
+		end
+	end
+	return "rb2"
+end
+
+function SoundboardGUI:restore_player_voice()
+	local player = managers and managers.player and managers.player:player_unit()
+	if alive(player) and player:sound() then
+		local snd = player:sound()
+		snd._speaking = nil
+		if snd._last_speech then
+			pcall(function() snd._last_speech:stop() end)
+			snd._last_speech = nil
+		end
+		local def_voice = self:_get_default_player_voice()
+		pcall(function() snd:set_voice(def_voice) end)
+		if player:sound_source() then
+			pcall(function() player:sound_source():set_switch("robber", def_voice) end)
+		end
+	end
+end
+
+function SoundboardGUI:_apply_selected_voice()
+	local player = managers and managers.player and managers.player:player_unit()
+	if not (alive(player) and player:sound()) then return end
+	local entry = self.VOICES[self._voice_idx]
+	local target_voice = nil
+	if entry and entry.char then
+		target_voice = self:_resolve_char_voice(entry.char) or entry.fallback
+	else
+		target_voice = self:_get_default_player_voice()
+	end
+	if target_voice then
+		pcall(function() player:sound():set_voice(target_voice) end)
+	end
+end
+
+function SoundboardGUI:_rebuild_categories()
+	local cats = {}
+	local custom_cat = { name = "CUSTOM / SPECIAL", mode = "sfx", items = {} }
+	for _, item in ipairs(self.STATIC_CATEGORIES[1].items) do
+		table.insert(custom_cat.items, item)
+	end
+	table.insert(cats, custom_cat)
+
+	for idx = 2, #self.STATIC_CATEGORIES do
+		table.insert(cats, self.STATIC_CATEGORIES[idx])
+	end
+
+	-- 1. ACTIVE HEIST DIALOGS (split into [ALL HEAR] character lines and [BAIN/MAP] global lines)
+	local dlg_items, dlg_seen = {}, {}
+	if managers and managers.dialog and managers.dialog._dialog_list then
+		pcall(function()
+			for did, ddata in pairs(managers.dialog._dialog_list) do
+				if type(did) == "string" and type(ddata) == "table" then
+					local snd = ddata.sound or did
+					if is_valid_event_name(snd) and not dlg_seen[snd] then
+						dlg_seen[snd] = true
+						local is_char_line = not (string.sub(snd, 1, 5) == "Play_" or string.sub(snd, 1, 5) == "play_")
+						table.insert(dlg_items, {
+							id = snd,
+							name = (is_char_line and "[ALL HEAR] " or "[BAIN/SFX] ") .. did,
+							mode = is_char_line and "say" or "sfx"
+						})
+					end
+				end
+			end
+		end)
+		table.sort(dlg_items, function(a, b) return a.name < b.name end)
+	end
+	if #dlg_items > 0 then
+		table.insert(cats, { name = "ACTIVE HEIST (" .. #dlg_items .. ")", mode = "say", items = dlg_items })
+	end
+
+	-- 2. MAP TRIGGERS & EMITTERS (live scan of current level's mission triggers & ambient sources)
+	local map_items, map_seen = {}, {}
+	self._live_map_events = {}
+	if managers and managers.mission and managers.mission._scripts then
+		pcall(function()
+			for _, script in pairs(managers.mission._scripts) do
+				if type(script) == "table" and type(script._elements) == "table" then
+					for eid, el in pairs(script._elements) do
+						local vals = type(el) == "table" and el._values
+						local ev = type(vals) == "table" and vals.sound_event
+						if is_valid_event_name(ev) and not map_seen[ev] then
+							map_seen[ev] = true
+							local edesc = (type(el._editor_name) == "string" and el._editor_name ~= "") and el._editor_name or tostring(eid)
+							local entry = {
+								id = ev,
+								edesc = edesc,
+								name = "[" .. edesc .. "] " .. ev,
+								mode = "sfx",
+								mission_el = el
+							}
+							table.insert(map_items, entry)
+							table.insert(self._live_map_events, entry)
+						end
+					end
+				end
+			end
+		end)
+	end
+	if managers and managers.sound_environment and managers.sound_environment.sources then
+		pcall(function()
+			local sources = managers.sound_environment:sources()
+			if type(sources) == "table" then
+				for _, src in ipairs(sources) do
+					if src and src.sound_event then
+						local ok_ev, ev = pcall(function() return src:sound_event() end)
+						if ok_ev and is_valid_event_name(ev) and not map_seen[ev] then
+							map_seen[ev] = true
+							local entry = {
+								id = ev,
+								edesc = "Ambient",
+								name = "[Ambient] " .. ev,
+								mode = "sfx"
+							}
+							table.insert(map_items, entry)
+							table.insert(self._live_map_events, entry)
+						end
+					end
+				end
+			end
+		end)
+	end
+	if #map_items > 0 then
+		table.sort(map_items, function(a, b) return a.name < b.name end)
+		table.insert(cats, { name = "MAP SFX (" .. #map_items .. ")", mode = "sfx", items = map_items })
+
+		local injected = {}
+		for _, mitem in ipairs(map_items) do
+			local low_all = string.lower(mitem.id .. " " .. (mitem.edesc or ""))
+			if (string.find(low_all, "witch", 1, true) or string.find(low_all, "l4d", 1, true)) and not injected[mitem.id] then
+				injected[mitem.id] = true
+				table.insert(custom_cat.items, {
+					id = mitem.id,
+					name = "[Map Auto] " .. mitem.id,
+					mode = "sfx",
+					mission_el = mitem.mission_el
+				})
+			end
+		end
+	end
+
+	-- 3. WEAPONS
+	local wpn_items, wpn_seen = {}, {}
+	if tweak_data and tweak_data.weapon then
+		pcall(function()
+			for wname, wdata in pairs(tweak_data.weapon) do
+				if type(wname) == "string" and type(wdata) == "table" and type(wdata.sounds) == "table" then
+					local label = WEAPON_LABELS[wname] or wname
+					for skey, svalg in pairs(wdata.sounds) do
+						if is_valid_event_name(svalg) and not wpn_seen[svalg] then
+							wpn_seen[svalg] = true
+							table.insert(wpn_items, {
+								id = svalg,
+								name = "[" .. label .. "] " .. tostring(skey) .. ": " .. svalg,
+								mode = "sfx"
+							})
+						end
+					end
+				end
+			end
+		end)
+		table.sort(wpn_items, function(a, b) return a.name < b.name end)
+	end
+	if #wpn_items > 0 then
+		table.insert(cats, { name = "WEAPONS (" .. #wpn_items .. ")", mode = "sfx", items = wpn_items })
+	end
+
+	-- 4. INTERACTIONS & GEAR
+	local int_items, int_seen = {}, {}
+	if tweak_data and tweak_data.interaction then
+		pcall(function()
+			for iname, idata in pairs(tweak_data.interaction) do
+				if type(iname) == "string" and type(idata) == "table" then
+					for _, field in ipairs({ "sound_start", "sound_interupt", "sound_done", "sound_event" }) do
+						local ev = idata[field]
+						if is_valid_event_name(ev) and not int_seen[ev] then
+							int_seen[ev] = true
+							table.insert(int_items, {
+								id = ev,
+								name = "[" .. iname .. "] " .. ev,
+								mode = "sfx"
+							})
+						end
+					end
+				end
+			end
+		end)
+		table.sort(int_items, function(a, b) return a.name < b.name end)
+	end
+	if #int_items > 0 then
+		table.insert(cats, { name = "INTERACT (" .. #int_items .. ")", mode = "sfx", items = int_items })
+	end
+
+	-- 5. MUSIC
+	local mus_items, mus_seen = {}, {}
+	if tweak_data and tweak_data.music then
+		pcall(function()
+			local function scan_mus(tbl, prefix)
+				for k, v in pairs(tbl) do
+					if type(v) == "string" and is_valid_event_name(v) and not mus_seen[v] then
+						mus_seen[v] = true
+						table.insert(mus_items, { id = v, name = prefix .. tostring(k) .. ": " .. v, mode = "sfx" })
+					elseif type(v) == "table" then
+						scan_mus(v, type(k) == "string" and (k .. " | ") or prefix)
+					end
+				end
+			end
+			scan_mus(tweak_data.music, "")
+		end)
+		table.sort(mus_items, function(a, b) return a.name < b.name end)
+	end
+	if #mus_items > 0 then
+		table.insert(cats, { name = "MUSIC (" .. #mus_items .. ")", mode = "sfx", items = mus_items })
+	end
+
+	-- 6. ALL GAME SFX
+	local all_items, all_seen, visited = {}, {}, {}
+	for _, item in ipairs(map_items) do all_seen[item.id] = true; table.insert(all_items, item) end
+	for _, item in ipairs(wpn_items) do if not all_seen[item.id] then all_seen[item.id] = true; table.insert(all_items, item) end end
+	for _, item in ipairs(int_items) do if not all_seen[item.id] then all_seen[item.id] = true; table.insert(all_items, item) end end
+	for _, item in ipairs(mus_items) do if not all_seen[item.id] then all_seen[item.id] = true; table.insert(all_items, item) end end
+
+	if tweak_data then
+		pcall(function()
+			local function scan_tweak(tbl, depth, in_sound_branch)
+				if depth > 5 or visited[tbl] then return end
+				visited[tbl] = true
+				for k, v in pairs(tbl) do
+					local kstr = type(k) == "string" and string.lower(k) or ""
+					local is_snd_key = in_sound_branch
+						or string.find(kstr, "sound", 1, true)
+						or string.find(kstr, "stinger", 1, true)
+						or string.find(kstr, "music", 1, true)
+						or string.find(kstr, "fire", 1, true)
+						or string.find(kstr, "explode", 1, true)
+						or string.find(kstr, "alert", 1, true)
+						or string.find(kstr, "alarm", 1, true)
+					if type(v) == "string" and is_snd_key and is_valid_event_name(v) and not all_seen[v] then
+						all_seen[v] = true
+						table.insert(all_items, { id = v, name = v, mode = "sfx" })
+					elseif type(v) == "table" and kstr ~= "dialog" then
+						scan_tweak(v, depth + 1, is_snd_key)
+					end
+				end
+			end
+			scan_tweak(tweak_data, 1, false)
+		end)
+		table.sort(all_items, function(a, b) return a.name < b.name end)
+	end
+	if #all_items > 0 then
+		table.insert(cats, { name = "ALL GAME SFX (" .. #all_items .. ")", mode = "sfx", items = all_items })
+	end
+
+	self.CATEGORIES = cats
+end
+
+function SoundboardGUI:_get_sound_source()
+	if not self._sound_source and SoundDevice and SoundDevice.create_source then
+		local ok, src = pcall(function() return SoundDevice:create_source("gui_soundboard") end)
+		if ok and src then
+			self._sound_source = src
+		end
+	end
+	if self._sound_source then
+		local pos = nil
+		if managers and managers.viewport and managers.viewport.get_current_camera_position then
+			local ok, cpos = pcall(function() return managers.viewport:get_current_camera_position() end)
+			if ok and cpos then pos = cpos end
+		end
+		if not pos then
+			local player = managers and managers.player and managers.player:player_unit()
+			if alive(player) then pos = player:position() end
+		end
+		if pos then
+			pcall(function() self._sound_source:set_position(pos) end)
+		end
+	end
+	return self._sound_source
+end
+
+function SoundboardGUI:stop_sounds(from_remote)
+	if self._sound_source then
+		pcall(function() self._sound_source:stop() end)
+	end
+	if managers and managers.menu and managers.menu._sound_source then
+		pcall(function() managers.menu._sound_source:stop() end)
+	end
+	if managers and managers.dialog and managers.dialog._narrator_sound then
+		pcall(function() managers.dialog._narrator_sound:stop() end)
+	end
+	if self._last_sfx_id then
+		local last = self._last_sfx_id
+		self:_try_post_id(last .. "_stop")
+		self:_try_post_id("stop_" .. last)
+		self._last_sfx_id = nil
+	end
+	if not from_remote and self._mode == "say" then
+	end
+	self:restore_player_voice()
+	self._status = "Stopped SFX & Voice Reset"
+	if self._status_txt then self._status_txt:set_text(self._status) end
+end
+
+function SoundboardGUI:toggle()
+	if self._visible then self:hide() else self:show() end
+end
+
+function SoundboardGUI:show()
+	if self._visible then return end
+	self._visible = true
+
+	self:restore_player_voice()
+
+	local prev_count = #self.CATEGORIES
+	self:_rebuild_categories()
+	if not self._ws or #self.CATEGORIES ~= prev_count then
+		if self._ws then
+			pcall(function() Overlay:gui():destroy_workspace(self._ws) end)
+			self._ws = nil
+		end
+		self:_build_gui()
+	end
+
+	self._ws:show()
+	self:_refresh_list()
+
+	if self._ws and self._ws.connect_keyboard and Input and Input:keyboard() then
+		self._ws:connect_keyboard(Input:keyboard())
+	end
+	if self._root then
+		self._root:enter_text(callback(self, self, "_on_enter_text"))
+		self._root:key_press(callback(self, self, "_on_key_press"))
+	end
+
+	local player = managers and managers.player and managers.player:player_unit()
+	if alive(player) and player:base() and player:base():controller() then
+		self._locked_controller = player:base():controller()
+		pcall(function() self._locked_controller:set_enabled(false) end)
+	end
+
+	if managers and managers.mouse_pointer then
+		managers.mouse_pointer:use_mouse({
+			mouse_move = callback(self, self, "_on_mouse_move"),
+			mouse_press = callback(self, self, "_on_mouse_press"),
+			id = "gsb_mouse_pointer"
+		})
+		if managers.mouse_pointer.set_pointer_image then
+			managers.mouse_pointer:set_pointer_image("arrow")
+		end
+	end
+end
+
+function SoundboardGUI:hide()
+	if not self._visible then return end
+	self._visible = false
+
+	self:restore_player_voice()
+
+	if self._ws then
+		if self._ws.disconnect_keyboard then self._ws:disconnect_keyboard() end
+		self._ws:hide()
+	end
+
+	if managers and managers.mouse_pointer then
+		managers.mouse_pointer:remove_mouse("gsb_mouse_pointer")
+	end
+
+	if self._locked_controller then
+		local player = managers and managers.player and managers.player:player_unit()
+		if alive(player) then
+			pcall(function() self._locked_controller:set_enabled(true) end)
+		end
+		self._locked_controller = nil
+	end
+end
+
+function SoundboardGUI:_build_gui()
+	if #self.CATEGORIES == 0 then self:_rebuild_categories() end
+	self._ws = Overlay:gui():create_screen_workspace()
+	local root = self._ws:panel()
+	self._root = root
+
+	local sw, sh = root:w(), root:h()
+	local win_w = math.min(1180, sw * 0.88)
+	local win_h = math.min(730, sh * 0.85)
+	local win_x = (sw - win_w) * 0.5
+	local win_y = (sh - win_h) * 0.5
+
+	local font = (tweak_data and tweak_data.menu and tweak_data.menu.small_font) or "fonts/font_univers_530_medium"
+	local font_bold = (tweak_data and tweak_data.menu and tweak_data.menu.default_font) or "fonts/font_univers_530_bold"
+
+	root:rect({ name = "dim_bg", x = 0, y = 0, w = sw, h = sh, color = Color(0.55, 0, 0, 0), layer = 1000 })
+
+	local win = root:panel({ name = "main_win", x = win_x, y = win_y, w = win_w, h = win_h, layer = 1001 })
+	self._win = win
+	win:rect({ name = "win_bg", x = 0, y = 0, w = win_w, h = win_h, color = Color(0.94, 0.09, 0.10, 0.12), layer = 1 })
+
+	local header_h = 44
+	win:rect({ name = "header_bg", x = 0, y = 0, w = win_w, h = header_h, color = Color(1, 0.14, 0.15, 0.18), layer = 2 })
+	win:text({
+		name = "title", text = "GUI SOUNDBOARD", font = font_bold, font_size = 18,
+		color = Color(1, 0.95, 0.30, 0.45), x = 16, y = 0, w = 185, h = header_h,
+		align = "left", vertical = "center", layer = 3
+	})
+
+	self._mode_btn = win:panel({ x = 205, y = 7, w = 180, h = 30, layer = 3 })
+	self._mode_bg = self._mode_btn:rect({ x = 0, y = 0, w = 180, h = 30, color = Color(1, 0.22, 0.24, 0.28), layer = 1 })
+	self._mode_txt = self._mode_btn:text({
+		text = "MODE: ALL HEAR (LOBBY)", font = font_bold, font_size = 13, color = Color.white,
+		x = 0, y = 0, w = 180, h = 30, align = "center", vertical = "center", layer = 2
+	})
+
+	self._voice_btn = win:panel({ x = 395, y = 7, w = 165, h = 30, layer = 3 })
+	self._voice_bg = self._voice_btn:rect({ x = 0, y = 0, w = 165, h = 30, color = Color(1, 0.22, 0.24, 0.28), layer = 1 })
+	self._voice_txt = self._voice_btn:text({
+		text = "VOICE: DEFAULT", font = font_bold, font_size = 13, color = Color(1, 0.45, 0.85, 1),
+		x = 0, y = 0, w = 165, h = 30, align = "center", vertical = "center", layer = 2
+	})
+
+	self._stop_btn = win:panel({ x = 570, y = 7, w = 115, h = 30, layer = 3 })
+	self._stop_bg = self._stop_btn:rect({ x = 0, y = 0, w = 115, h = 30, color = Color(1, 0.45, 0.22, 0.16), layer = 1 })
+	self._stop_btn:text({
+		text = "STOP / RESET", font = font_bold, font_size = 13, color = Color(1, 1, 0.82, 0.45),
+		x = 0, y = 0, w = 115, h = 30, align = "center", vertical = "center", layer = 2
+	})
+
+	self._status_txt = win:text({
+		name = "status", text = "LMB: Play | RMB: Stop & Reset", font = font, font_size = 13,
+		color = Color(0.75, 0.78, 0.82, 0.88), x = 695, y = 0, w = math.max(80, win_w - 745), h = header_h,
+		align = "left", vertical = "center", layer = 3
+	})
+
+	self._close_btn = win:panel({ x = win_w - 42, y = 7, w = 32, h = 30, layer = 3 })
+	self._close_bg = self._close_btn:rect({ x = 0, y = 0, w = 32, h = 30, color = Color(1, 0.65, 0.15, 0.22), layer = 1 })
+	self._close_btn:text({
+		text = "X", font = font_bold, font_size = 16, color = Color.white,
+		x = 0, y = 0, w = 32, h = 30, align = "center", vertical = "center", layer = 2
+	})
+
+	local side_w = 200
+	local body_y = header_h + 6
+	local body_h = win_h - body_y - 10
+
+	local side_panel = win:panel({ x = 8, y = body_y, w = side_w, h = body_h, layer = 2 })
+	side_panel:rect({ x = 0, y = 0, w = side_w, h = body_h, color = Color(0.9, 0.12, 0.13, 0.16), layer = 1 })
+
+	self._search_box = side_panel:panel({ x = 6, y = 6, w = side_w - 12, h = 30, layer = 2 })
+	self._search_box:rect({ x = 0, y = 0, w = side_w - 12, h = 30, color = Color(1, 0.06, 0.07, 0.09), layer = 1 })
+	self._search_txt = self._search_box:text({
+		text = "Search...", font = font, font_size = 13, color = Color(0.6, 0.8, 0.8, 0.8),
+		x = 8, y = 0, w = side_w - 24, h = 30, align = "left", vertical = "center", layer = 2
+	})
+
+	self._cat_buttons = {}
+	local cat_y = 44
+	local avail_h = body_h - cat_y - 8
+	local cat_h = math.min(30, math.floor(avail_h / math.max(1, #self.CATEGORIES)) - 3)
+	for i, cat in ipairs(self.CATEGORIES) do
+		local btn = side_panel:panel({ x = 6, y = cat_y + (i - 1) * (cat_h + 3), w = side_w - 12, h = cat_h, layer = 2 })
+		local bg = btn:rect({ x = 0, y = 0, w = side_w - 12, h = cat_h, color = Color(1, 0.16, 0.17, 0.21), layer = 1 })
+		local bar = btn:rect({ x = 0, y = 0, w = 3, h = cat_h, color = Color(0, 0.95, 0.25, 0.45), layer = 2 })
+		local txt = btn:text({
+			text = cat.name, font = font_bold, font_size = 12, color = Color.white,
+			x = 10, y = 0, w = side_w - 24, h = cat_h, align = "left", vertical = "center", layer = 3
+		})
+		self._cat_buttons[i] = { panel = btn, bg = bg, bar = bar, txt = txt }
+	end
+
+	local grid_x = side_w + 16
+	local grid_w = win_w - grid_x - 8
+	local grid_panel = win:panel({ x = grid_x, y = body_y, w = grid_w, h = body_h, layer = 2 })
+	grid_panel:rect({ x = 0, y = 0, w = grid_w, h = body_h, color = Color(0.85, 0.11, 0.12, 0.15), layer = 1 })
+
+	self._cols, self._rows = 3, 21
+	self._item_buttons = {}
+	local col_gap, row_gap = 6, 3
+	local item_w = (grid_w - 12 - col_gap * (self._cols - 1)) / self._cols
+	local item_h = (body_h - 12 - row_gap * (self._rows - 1)) / self._rows
+
+	local slot_idx = 0
+	for c = 1, self._cols do
+		for r = 1, self._rows do
+			slot_idx = slot_idx + 1
+			local ix = 6 + (c - 1) * (item_w + col_gap)
+			local iy = 6 + (r - 1) * (item_h + row_gap)
+			local btn = grid_panel:panel({ x = ix, y = iy, w = item_w, h = item_h, layer = 2 })
+			local bg = btn:rect({ x = 0, y = 0, w = item_w, h = item_h, color = Color(0.85, 0.15, 0.16, 0.20), layer = 1 })
+			local accent = btn:rect({ x = 0, y = 0, w = 3, h = item_h, color = Color(0.3, 0.5, 0.5, 0.55), layer = 2 })
+			local txt = btn:text({
+				text = "", font = font, font_size = 13, color = Color.white,
+				x = 8, y = 0, w = item_w - 12, h = item_h, align = "left", vertical = "center", layer = 3
+			})
+			self._item_buttons[slot_idx] = { panel = btn, bg = bg, accent = accent, txt = txt, data = nil }
+		end
+	end
+end
+
+function SoundboardGUI:_get_filtered_items()
+	local query = string.lower(self._search or "")
+	local result = {}
+	if query ~= "" then
+		local seen = {}
+		for _, cat in ipairs(self.CATEGORIES) do
+			for _, item in ipairs(cat.items) do
+				local key = (item.mode or cat.mode) .. ":" .. tostring(item.id)
+				if not seen[key] and (string.find(string.lower(item.name), query, 1, true) or string.find(string.lower(tostring(item.id)), query, 1, true)) then
+					seen[key] = true
+					table.insert(result, {
+						id = item.id, ids = item.ids, auto_match = item.auto_match,
+						map_hint = item.map_hint, name = item.name, mode = item.mode or cat.mode,
+						mission_el = item.mission_el
+					})
+				end
+			end
+		end
+	else
+		if self._cat_idx > #self.CATEGORIES then self._cat_idx = 1 end
+		local cat = self.CATEGORIES[self._cat_idx]
+		if cat then
+			for _, item in ipairs(cat.items) do
+				table.insert(result, {
+					id = item.id, ids = item.ids, auto_match = item.auto_match,
+					map_hint = item.map_hint, name = item.name, mode = item.mode or cat.mode,
+					mission_el = item.mission_el
+				})
+			end
+		end
+	end
+	return result
+end
+
+function SoundboardGUI:_refresh_list()
+	for i, btn in ipairs(self._cat_buttons) do
+		local selected = (i == self._cat_idx) and (self._search == "")
+		btn.bg:set_color(selected and Color(1, 0.26, 0.16, 0.22) or Color(1, 0.16, 0.17, 0.21))
+		btn.bar:set_color(selected and Color(1, 0.95, 0.25, 0.45) or Color(0, 0, 0, 0))
+	end
+
+	self._mode_txt:set_text(self._mode == "say" and "MODE: ALL HEAR (LOBBY)" or "MODE: LOCAL ONLY")
+	self._mode_txt:set_color(self._mode == "say" and Color(1, 0.45, 1, 0.55) or Color(1, 1, 0.75, 0.35))
+	self._voice_txt:set_text("VOICE: " .. self.VOICES[self._voice_idx].label)
+
+	if self._search == "" then
+		self._search_txt:set_text("Search... (type here)")
+		self._search_txt:set_color(Color(0.55, 0.75, 0.75, 0.8))
+	else
+		self._search_txt:set_text(self._search .. "|")
+		self._search_txt:set_color(Color.white)
+	end
+
+	local items = self:_get_filtered_items()
+	self._filtered_count = #items
+	local max_slots = #self._item_buttons
+	if self._scroll > math.max(0, #items - max_slots) then
+		self._scroll = math.max(0, #items - max_slots)
+	end
+
+	for i = 1, max_slots do
+		local slot = self._item_buttons[i]
+		local item = items[i + self._scroll]
+		if item then
+			slot.panel:show()
+			slot.txt:set_text(item.name)
+			slot.data = item
+			slot.bg:set_color(Color(0.85, 0.15, 0.16, 0.20))
+			slot.accent:set_color(item.mode == "sfx" and Color(0.45, 0.35, 0.75, 1) or Color(0.35, 0.5, 0.5, 0.55))
+		else
+			slot.panel:hide()
+			slot.data = nil
+		end
+	end
+end
+
+function SoundboardGUI:_try_post_id(id)
+	local src = self:_get_sound_source()
+	if src then
+		local ok, res = pcall(function() return src:post_event(id) end)
+		if ok and res then self._last_sfx_id = id; return true end
+	end
+	if managers and managers.menu and managers.menu._sound_source then
+		local ok, res = pcall(function() return managers.menu._sound_source:post_event(id) end)
+		if ok and res then self._last_sfx_id = id; return true end
+	end
+	if managers and managers.menu and managers.menu.post_event then
+		local ok, res = pcall(function() return managers.menu:post_event(id) end)
+		if ok and res then self._last_sfx_id = id; return true end
+	end
+	return false
+end
+
+function SoundboardGUI:_play_direct_sfx(id, sync_to_all_peers)
+	local played_ev = nil
+	if self:_try_post_id(id) then
+		played_ev = id
+	elseif string.sub(id, 1, 5) == "Play_" and self:_try_post_id("play_" .. string.sub(id, 6)) then
+		played_ev = "play_" .. string.sub(id, 6)
+	elseif string.sub(id, 1, 5) == "play_" and self:_try_post_id("Play_" .. string.sub(id, 6)) then
+		played_ev = "Play_" .. string.sub(id, 6)
+	elseif self:_try_post_id("Play_" .. id) then
+		played_ev = "Play_" .. id
+	elseif self:_try_post_id("play_" .. id) then
+		played_ev = "play_" .. id
+	end
+
+	if not played_ev and managers and managers.dialog then
+		if managers.dialog._dialog_list and managers.dialog._dialog_list[id] then
+			local snd = managers.dialog._dialog_list[id].sound
+			if snd and self:_try_post_id(snd) then played_ev = snd end
+		end
+		if not played_ev and managers.dialog.queue_dialog then
+			local ok, res = pcall(function() return managers.dialog:queue_dialog(id, {}) end)
+			if ok and res then played_ev = id end
+		end
+	end
+
+	if played_ev and sync_to_all_peers then
+		-- 1) Native vanilla peer broadcast (skip_prefix = true via raw say RPC so players WITHOUT mods hear exact Wwise event)
+		-- 2) Fallback sync for mod users in case host DAHM filters raw say RPCs
+	end
+
+	return played_ev ~= nil, played_ev
+end
+
+function SoundboardGUI:_play_item(item)
+	if not item then return end
+	local is_lobby_sync = (self._mode == "say")
+	local item_type = item.mode or "say"
+	local player = managers and managers.player and managers.player:player_unit()
+
+	if item_type == "say" and alive(player) and player:sound() then
+		self:_apply_selected_voice()
+		player:sound()._speaking = nil
+		pcall(function() player:sound():say(item.id, is_lobby_sync, false) end)
+		local now = TimerManager and TimerManager:game() and TimerManager:game():time() or 0
+		local fast = (now - self._last_say_t) < 0.85
+		self._last_say_t = now
+		if is_lobby_sync then
+			self._status = (fast and "ALL HEAR (slow down!): " or "ALL HEAR (VOICE): ") .. item.id
+		else
+			self._status = "LOCAL VOICE: " .. item.id
+		end
+	elseif item.mission_el and is_lobby_sync and Network and Network.is_server and Network:is_server() and alive(player) then
+		local ok = pcall(function() item.mission_el:on_executed(player) end)
+		if ok then
+			self._status = "ALL HEAR (HOST MAP): " .. item.id
+		else
+			local ok2, actual_ev = self:_play_direct_sfx(item.id, true)
+			self._status = (ok2 and "ALL HEAR (SFX): " or "Unloaded: ") .. (actual_ev or item.id)
+		end
+	elseif item.ids or item.auto_match then
+		local candidates, seen = {}, {}
+		if item.auto_match and self._live_map_events then
+			for _, me in ipairs(self._live_map_events) do
+				local hay = string.lower(me.id .. " " .. (me.edesc or ""))
+				for _, kw in ipairs(item.auto_match) do
+					if string.find(hay, string.lower(kw), 1, true) and not seen[me.id] then
+						seen[me.id] = true
+						table.insert(candidates, me)
+					end
+				end
+			end
+		end
+		if item.ids then
+			for _, cid in ipairs(item.ids) do
+				if not seen[cid] then
+					seen[cid] = true
+					table.insert(candidates, { id = cid })
+				end
+			end
+		end
+
+		local played_id = nil
+		local host_synced = false
+		for _, cand in ipairs(candidates) do
+			if cand.mission_el and is_lobby_sync and Network and Network.is_server and Network:is_server() and alive(player) then
+				local ok_m = pcall(function() cand.mission_el:on_executed(player) end)
+				if ok_m then
+					played_id = cand.id
+					host_synced = true
+					break
+				end
+			end
+			local ok, actual_ev = self:_play_direct_sfx(cand.id, is_lobby_sync)
+			if ok then
+				played_id = actual_ev or cand.id
+				break
+			end
+		end
+		if played_id then
+			if host_synced then
+				self._status = "ALL HEAR (HOST MAP): " .. played_id
+			else
+				self._status = (is_lobby_sync and "ALL HEAR (SFX): " or "LOCAL SFX: ") .. played_id
+			end
+		else
+			local hint = item.map_hint and (" (Needs " .. item.map_hint .. " or check MAP SFX)") or ""
+			self._status = "Not matched" .. hint .. ": " .. item.id
+		end
+	else
+		local ok, actual_ev = self:_play_direct_sfx(item.id, is_lobby_sync)
+		if ok then
+			self._status = (is_lobby_sync and "ALL HEAR (SFX): " or "LOCAL SFX: ") .. (actual_ev or item.id)
+		else
+			self._status = "Unloaded (other heist/bank): " .. item.id
+		end
+	end
+
+	if self._status_txt then
+		self._status_txt:set_text(self._status)
+	end
+end
+
+function SoundboardGUI:_on_mouse_move(o, x, y)
+	if not self._visible then return end
+	for _, slot in ipairs(self._item_buttons) do
+		if slot.data and slot.panel:inside(x, y) then
+			slot.bg:set_color(Color(1, 0.28, 0.18, 0.24))
+			slot.accent:set_color(Color(1, 0.95, 0.25, 0.45))
+		elseif slot.data then
+			slot.bg:set_color(Color(0.85, 0.15, 0.16, 0.20))
+			slot.accent:set_color(slot.data.mode == "sfx" and Color(0.45, 0.35, 0.75, 1) or Color(0.35, 0.5, 0.5, 0.55))
+		end
+	end
+end
+
+function SoundboardGUI:_on_mouse_press(o, button, x, y)
+	if not self._visible then return end
+
+	if button == Idstring("mouse wheel down") then
+		if self._filtered_count and self._filtered_count > #self._item_buttons then
+			self._scroll = math.min(self._filtered_count - #self._item_buttons, self._scroll + 3)
+			self:_refresh_list()
+		end
+		return
+	elseif button == Idstring("mouse wheel up") then
+		if self._scroll > 0 then
+			self._scroll = math.max(0, self._scroll - 3)
+			self:_refresh_list()
+		end
+		return
+	elseif button == Idstring("1") then
+		self:stop_sounds(false)
+		return
+	end
+
+	if button ~= Idstring("0") then return end
+
+	if self._close_btn:inside(x, y) then self:hide() return end
+	if self._stop_btn:inside(x, y) then self:stop_sounds(false) return end
+	if self._search_box:inside(x, y) then self._search = ""; self._scroll = 0; self:_refresh_list() return end
+	if self._mode_btn:inside(x, y) then self._mode = (self._mode == "say") and "sfx" or "say"; self:_refresh_list() return end
+	if self._voice_btn:inside(x, y) then
+		self._voice_idx = (self._voice_idx % #self.VOICES) + 1
+		self:_apply_selected_voice()
+		self:_refresh_list()
+		return
+	end
+
+	for i, btn in ipairs(self._cat_buttons) do
+		if btn.panel:inside(x, y) then
+			self._cat_idx = i
+			self._search = ""
+			self._scroll = 0
+			self:_refresh_list()
+			return
+		end
+	end
+
+	for _, slot in ipairs(self._item_buttons) do
+		if slot.data and slot.panel:inside(x, y) then
+			self:_play_item(slot.data)
+			return
+		end
+	end
+end
+
+function SoundboardGUI:_on_enter_text(o, s)
+	if not self._visible then return end
+	if s and s ~= "" and string.byte(s, 1) >= 32 then
+		self._search = self._search .. s
+		self._scroll = 0
+		self:_refresh_list()
+	end
+end
+
+function SoundboardGUI:_on_key_press(o, k)
+	if not self._visible then return end
+	if k == Idstring("backspace") then
+		if #self._search > 0 then
+			self._search = string.sub(self._search, 1, -2)
+			self._scroll = 0
+			self:_refresh_list()
+		end
+	elseif k == Idstring("esc") or k == Idstring("escape") then
+		self:hide()
+	end
+end
