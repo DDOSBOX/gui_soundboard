@@ -207,7 +207,7 @@ SoundboardGUI.HEIST_LABELS = {
 
 SoundboardGUI.HEIST_PREFIXES = {
 	fwb_ = "bank",
-	1wb_ = "bank",
+	["1wb_"] = "bank",
 	str_ = "heat_street",
 	apa_ = "apartment",
 	bri_ = "bridge",
