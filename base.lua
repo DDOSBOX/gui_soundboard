@@ -1,7 +1,7 @@
 local module = DMod:new("gui_soundboard", {
 	abbr = "gsb",
 	name = "GUI Soundboard",
-	author = "Custom",
+	author = "DDOSBOX",
 	version = "1.0",
 	description = {
 		english = "In-game GUI Soundboard with search, categories, voice switcher, and lobby playback."
