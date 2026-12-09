@@ -207,7 +207,6 @@ SoundboardGUI.HEIST_LABELS = {
 
 SoundboardGUI.HEIST_PREFIXES = {
 	fwb_ = "bank",
-	["1wb_"] = "bank",
 	str_ = "heat_street",
 	apa_ = "apartment",
 	bri_ = "bridge",
@@ -313,19 +312,26 @@ function SoundboardGUI:_send_native_peer_sound(event_id, source_name)
 end
 
 function SoundboardGUI:_resolve_char_voice(char_name)
+	local voice_fallback = {
+		german = "rb1",
+		american = "rb2",
+		russian = "rb3",
+		spanish = "rb4"
+	}
 	if not char_name then return nil end
-	if managers and managers.criminals and managers.criminals.character_static_data_by_name then
-		local ok, sdata = pcall(function() return managers.criminals:character_static_data_by_name(char_name) end)
-		if ok and type(sdata) == "table" and type(sdata.voice) == "string" and sdata.voice ~= "" then
-			return sdata.voice
-		end
-	end
 	if tweak_data and tweak_data.character and tweak_data.character[char_name] then
 		local cdata = tweak_data.character[char_name]
-		if type(cdata.voice) == "string" and cdata.voice ~= "" then return cdata.voice end
 		if type(cdata.speech_prefix) == "string" and cdata.speech_prefix ~= "" then return cdata.speech_prefix end
+		if type(cdata.voice) == "string" and cdata.voice ~= "" then return cdata.voice end
 	end
-	return nil
+	if managers and managers.criminals and managers.criminals.character_static_data_by_name then
+		local ok, sdata = pcall(function() return managers.criminals:character_static_data_by_name(char_name) end)
+		if ok and type(sdata) == "table" then
+			if type(sdata.speech_prefix) == "string" and sdata.speech_prefix ~= "" then return sdata.speech_prefix end
+			if type(sdata.voice) == "string" and sdata.voice ~= "" then return sdata.voice end
+		end
+	end
+	return voice_fallback[char_name]
 end
 
 function SoundboardGUI:_get_default_player_voice()
@@ -685,6 +691,7 @@ end
 function SoundboardGUI:show()
 	if self._visible then return end
 	self._visible = true
+	self._skip_next_text = true
 
 	self:restore_player_voice()
 
@@ -1152,6 +1159,10 @@ end
 
 function SoundboardGUI:_on_enter_text(o, s)
 	if not self._visible then return end
+	if self._skip_next_text then
+		self._skip_next_text = false
+		return
+	end
 	if s and s ~= "" and string.byte(s, 1) >= 32 then
 		self._search = self._search .. s
 		self._scroll = 0

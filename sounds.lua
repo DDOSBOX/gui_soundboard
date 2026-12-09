@@ -1,6 +1,6 @@
 SoundboardGUI = SoundboardGUI or {}
 
-SoundboardGUI.STATIC_CATEGORIES = {
+SoundboardGUI.STATIC_CATEGORIES = SoundboardGUI.STATIC_CATEGORIES or {
 	{ name = "CUSTOM / SPECIAL", mode = "sfx", items = {
 		{
 			ids = {
@@ -159,7 +159,7 @@ SoundboardGUI.STATIC_CATEGORIES = {
 	}},
 }
 
-SoundboardGUI.VOICES = {
+SoundboardGUI.VOICES = SoundboardGUI.VOICES or {
 	{ char = nil, fallback = nil, label = "DEFAULT" },
 	{ char = "german", fallback = "rb1", label = "WOLF" },
 	{ char = "american", fallback = "rb2", label = "DALLAS" },
