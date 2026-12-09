@@ -192,6 +192,86 @@ local WEAPON_LABELS = {
 	trip_mine = "TripMine", sentry_gun = "Sentry"
 }
 
+
+SoundboardGUI.HEIST_LABELS = {
+	bank = "First World Bank (FWB)",
+	heat_street = "Heat Street (STR)",
+	apartment = "Panic Room (APA)",
+	bridge = "Green Bridge (BRI)",
+	diamond_heist = "Diamond Heist (DIA)",
+	slaughter_house = "Slaughterhouse (SLH)",
+	suburbia = "Counterfeit (CFT)",
+	secret_stash = "Undercover (UND)",
+	hospital = "No Mercy (HOS)"
+}
+
+SoundboardGUI.HEIST_PREFIXES = {
+	fwb_ = "bank",
+	1wb_ = "bank",
+	str_ = "heat_street",
+	apa_ = "apartment",
+	bri_ = "bridge",
+	dia_ = "diamond_heist",
+	rph_ = "diamond_heist",
+	slh_ = "slaughter_house",
+	cft_ = "suburbia",
+	und_ = "secret_stash",
+	hos_ = "hospital"
+}
+
+function SoundboardGUI:_get_current_level_id()
+	if Global and Global.level_data and type(Global.level_data.level_id) == "string" and Global.level_data.level_id ~= "" then
+		return Global.level_data.level_id
+	end
+	return nil
+end
+
+function SoundboardGUI:_detect_item_heist(item)
+	if not item then return nil end
+	if type(item.heist_id) == "string" and item.heist_id ~= "" then
+		return item.heist_id
+	end
+	if type(item.map_hint) == "string" then
+		local mh = string.lower(item.map_hint)
+		if string.find(mh, "no mercy", 1, true) then return "hospital" end
+		if string.find(mh, "diamond heist", 1, true) then return "diamond_heist" end
+		if string.find(mh, "first world bank", 1, true) then return "bank" end
+		if string.find(mh, "heat street", 1, true) then return "heat_street" end
+		if string.find(mh, "panic room", 1, true) then return "apartment" end
+		if string.find(mh, "green bridge", 1, true) then return "bridge" end
+		if string.find(mh, "slaughterhouse", 1, true) then return "slaughter_house" end
+		if string.find(mh, "counterfeit", 1, true) then return "suburbia" end
+		if string.find(mh, "undercover", 1, true) then return "secret_stash" end
+	end
+	local low_id = string.lower(tostring(item.id or ""))
+	for prefix, hid in pairs(self.HEIST_PREFIXES) do
+		if string.sub(low_id, 1, #prefix) == prefix then
+			return hid
+		end
+		if string.find(low_id, "_" .. prefix, 1, true) then
+			return hid
+		end
+	end
+	return nil
+end
+
+function SoundboardGUI:_format_item_with_heist(item)
+	local base_name = tostring(item.name or item.id or "")
+	local hid = self:_detect_item_heist(item)
+	if not hid then
+		return base_name
+	end
+	local cur_lvl = self:_get_current_level_id()
+	local short_tag = string.upper(string.sub(hid, 1, 3))
+	if cur_lvl == hid then
+		return "[CUR:" .. short_tag .. "] " .. base_name
+	elseif cur_lvl then
+		return "[OTHER:" .. short_tag .. "] " .. base_name
+	else
+		return "[" .. short_tag .. "] " .. base_name
+	end
+end
+
 local function is_valid_event_name(s)
 	if type(s) ~= "string" then return false end
 	local len = #s
@@ -204,43 +284,32 @@ local function is_valid_event_name(s)
 	return true
 end
 
-function SoundboardGUI:_send_native_peer_sound(event_id, skip_prefix)
+function SoundboardGUI:_send_native_peer_sound(event_id, source_name)
+	if not event_id then return false end
 	local player = managers and managers.player and managers.player:player_unit()
-	if not alive(player) then return false end
+	if not alive(player) or not player:network() then return false end
 
-	-- 1) Standard unit say RPC (vanilla clients receive and play via PlayerSound:say)
-	if player:network() then
-		pcall(function()
-			player:network():send("say", event_id)
-		end)
+	local ok_any = false
+	local numeric_id = tonumber(event_id)
+	if not numeric_id and PlayerSound and PlayerSound._event_id_transl_map then
+		numeric_id = PlayerSound._event_id_transl_map[tostring(event_id)]
 	end
 
-	-- 2) Session-level native RPCs if exposed in current PDTH / DAHM build
-	if managers and managers.network and managers.network:session() then
-		local sess = managers.network:session()
+	if numeric_id then
 		pcall(function()
-			if sess.send_to_peers_synched then
-				sess:send_to_peers_synched("say", player, event_id)
-			end
+			player:network():send("say", numeric_id)
+			ok_any = true
 		end)
-		pcall(function()
-			if sess.send_to_peers then
-				sess:send_to_peers("play_sound_event", player, event_id)
-			end
-		end)
-		pcall(function()
-			if sess.send_to_peers then
-				sess:send_to_peers("sync_sound_event", player, event_id)
-			end
-		end)
-		pcall(function()
-			if sess.send_to_peers then
-				sess:send_to_peers("unit_sound_play", player, event_id)
-			end
-		end)
+		return ok_any
 	end
 
-	return true
+	local src_arg = (type(source_name) == "string" and source_name ~= "") and source_name or "nil"
+	pcall(function()
+		player:network():send("sync_player_sound", tostring(event_id), src_arg)
+		ok_any = true
+	end)
+
+	return ok_any
 end
 
 function SoundboardGUI:_resolve_char_voice(char_name)
@@ -521,6 +590,39 @@ function SoundboardGUI:_rebuild_categories()
 		table.insert(cats, { name = "ALL GAME SFX (" .. #all_items .. ")", mode = "sfx", items = all_items })
 	end
 
+
+	-- 0. CURRENT HEIST (lines & SFX matching Global.level_data.level_id)
+	local cur_level = self:_get_current_level_id()
+	if cur_level then
+		local cur_items, cur_seen = {}, {}
+		for _, cat in ipairs(cats) do
+			if type(cat.items) == "table" then
+				for _, it in ipairs(cat.items) do
+					local item_hid = self:_detect_item_heist(it)
+					local key = tostring(it.id) .. "|" .. tostring(it.mode or cat.mode)
+					if item_hid == cur_level and not cur_seen[key] then
+						cur_seen[key] = true
+						table.insert(cur_items, {
+							id = it.id,
+							ids = it.ids,
+							auto_match = it.auto_match,
+							map_hint = it.map_hint,
+							heist_id = item_hid,
+							name = it.name,
+							mode = it.mode or cat.mode,
+							mission_el = it.mission_el
+						})
+					end
+				end
+			end
+		end
+		if #cur_items > 0 then
+			table.sort(cur_items, function(a, b) return tostring(a.name) < tostring(b.name) end)
+			local hlabel = self.HEIST_LABELS[cur_level] or string.upper(cur_level)
+			table.insert(cats, 1, { name = "MAP: " .. hlabel .. " (" .. #cur_items .. ")", mode = "say", items = cur_items })
+		end
+	end
+
 	self.CATEGORIES = cats
 end
 
@@ -568,7 +670,12 @@ function SoundboardGUI:stop_sounds(from_remote)
 	end
 	self:restore_player_voice()
 	self._status = "Stopped SFX & Voice Reset"
-	if self._status_txt then self._status_txt:set_text(self._status) end
+	if self._status_txt then local lvl_now = self:_get_current_level_id()
+		if lvl_now then
+			self._status_txt:set_text(self._status .. " | Map: " .. (self.HEIST_LABELS[lvl_now] or lvl_now))
+		else
+			self._status_txt:set_text(self._status)
+		end end
 end
 
 function SoundboardGUI:toggle()
@@ -830,7 +937,7 @@ function SoundboardGUI:_refresh_list()
 		local item = items[i + self._scroll]
 		if item then
 			slot.panel:show()
-			slot.txt:set_text(item.name)
+			slot.txt:set_text(self:_format_item_with_heist(item))
 			slot.data = item
 			slot.bg:set_color(Color(0.85, 0.15, 0.16, 0.20))
 			slot.accent:set_color(item.mode == "sfx" and Color(0.45, 0.35, 0.75, 1) or Color(0.35, 0.5, 0.5, 0.55))
@@ -884,8 +991,7 @@ function SoundboardGUI:_play_direct_sfx(id, sync_to_all_peers)
 	end
 
 	if played_ev and sync_to_all_peers then
-		-- 1) Native vanilla peer broadcast (skip_prefix = true via raw say RPC so players WITHOUT mods hear exact Wwise event)
-		-- 2) Fallback sync for mod users in case host DAHM filters raw say RPCs
+		self:_send_native_peer_sound(played_ev, nil)
 	end
 
 	return played_ev ~= nil, played_ev
