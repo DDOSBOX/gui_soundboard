@@ -58,5 +58,3 @@ An in-game visual soundboard mod for **PAYDAY: The Heist** built for **DAHM4PD /
 ## License & Credits
 
 Created by **DDOSBOX**. Feel free to open issues or submit suggestions in the repository.
-
-<img width="1024" height="1024" alt="image_434f0369-ff91-4de2-af5f-cef075d0383a" src="https://github.com/user-attachments/assets/83a625f5-c05d-4eb4-912a-5c2a281bed8a" />
