@@ -63,7 +63,7 @@ SoundboardGUI.STATIC_CATEGORIES = {
 		{ id = "s20x_sin", name = "Cuffed, I'll lockpick" }, { id = "s21x_sin", name = "Cuffs off, I'm free" },
 		{ id = "s32x_sin", name = "Out of cable ties" }, { id = "s40x_sin", name = "Last trip mine" },
 		{ id = "e02x_sin", name = "[Wolf] Don't stop, get up!" }, { id = "s11x_sin", name = "[Wolf] Keep me covered!" },
-		{ id = "s11x_plu", name = "[Wolf] Got my back?" }, { id = "g71", name = "[Chains] Chopper Insertion" },
+		{ id = "s11x_plu", name = "[Wolf] Got my back?" },
 		{ id = "s05b_sin", name = "[Hox] Would've died" }, { id = "s05a_sin", name = "[Hox] Patch me up" },
 	}},
 	{ name = "HEIST QUOTES (ALL)", mode = "say", items = {
@@ -192,7 +192,6 @@ local WEAPON_LABELS = {
 	trip_mine = "TripMine", sentry_gun = "Sentry"
 }
 
-
 SoundboardGUI.HEIST_LABELS = {
 	bank = "First World Bank (FWB)",
 	heat_street = "Heat Street (STR)",
@@ -221,6 +220,9 @@ SoundboardGUI.HEIST_PREFIXES = {
 function SoundboardGUI:_get_current_level_id()
 	if Global and Global.level_data and type(Global.level_data.level_id) == "string" and Global.level_data.level_id ~= "" then
 		return Global.level_data.level_id
+	end
+	if Global and Global.game_settings and type(Global.game_settings.level_id) == "string" and Global.game_settings.level_id ~= "" then
+		return Global.game_settings.level_id
 	end
 	return nil
 end
@@ -251,6 +253,16 @@ function SoundboardGUI:_detect_item_heist(item)
 			return hid
 		end
 	end
+	local low_name = string.lower(tostring(item.name or ""))
+	if string.find(low_name, "[fwb]", 1, true) or string.find(low_name, "first world bank", 1, true) then return "bank" end
+	if string.find(low_name, "[str]", 1, true) or string.find(low_name, "heat street", 1, true) then return "heat_street" end
+	if string.find(low_name, "[apa]", 1, true) or string.find(low_name, "panic room", 1, true) then return "apartment" end
+	if string.find(low_name, "[bri]", 1, true) or string.find(low_name, "green bridge", 1, true) then return "bridge" end
+	if string.find(low_name, "[dia]", 1, true) or string.find(low_name, "diamond heist", 1, true) then return "diamond_heist" end
+	if string.find(low_name, "[slh]", 1, true) or string.find(low_name, "slaughterhouse", 1, true) then return "slaughter_house" end
+	if string.find(low_name, "[cft]", 1, true) or string.find(low_name, "counterfeit", 1, true) then return "suburbia" end
+	if string.find(low_name, "[und]", 1, true) or string.find(low_name, "undercover", 1, true) then return "secret_stash" end
+	if string.find(low_name, "[hos]", 1, true) or string.find(low_name, "no mercy", 1, true) then return "hospital" end
 	return nil
 end
 
@@ -271,6 +283,7 @@ function SoundboardGUI:_format_item_with_heist(item)
 	end
 end
 
+
 local function is_valid_event_name(s)
 	if type(s) ~= "string" then return false end
 	local len = #s
@@ -283,36 +296,47 @@ local function is_valid_event_name(s)
 	return true
 end
 
-function SoundboardGUI:_send_native_peer_sound(event_id, source_name)
-	if not event_id then return false end
+function SoundboardGUI:_send_native_peer_sound(event_id, skip_prefix)
 	local player = managers and managers.player and managers.player:player_unit()
-	if not alive(player) or not player:network() then return false end
+	if not alive(player) then return false end
 
-	local ok_any = false
-	local numeric_id = tonumber(event_id)
-	if not numeric_id and PlayerSound and PlayerSound._event_id_transl_map then
-		numeric_id = PlayerSound._event_id_transl_map[tostring(event_id)]
-	end
-
-	if numeric_id then
+	-- 1) Standard unit say RPC (vanilla clients receive and play via PlayerSound:say)
+	if player:network() then
 		pcall(function()
-			player:network():send("say", numeric_id)
-			ok_any = true
+			player:network():send("say", event_id)
 		end)
-		return ok_any
 	end
 
-	local src_arg = (type(source_name) == "string" and source_name ~= "") and source_name or "nil"
-	pcall(function()
-		player:network():send("sync_player_sound", tostring(event_id), src_arg)
-		ok_any = true
-	end)
+	-- 2) Session-level native RPCs if exposed in current PDTH / DAHM build
+	if managers and managers.network and managers.network:session() then
+		local sess = managers.network:session()
+		pcall(function()
+			if sess.send_to_peers_synched then
+				sess:send_to_peers_synched("say", player, event_id)
+			end
+		end)
+		pcall(function()
+			if sess.send_to_peers then
+				sess:send_to_peers("play_sound_event", player, event_id)
+			end
+		end)
+		pcall(function()
+			if sess.send_to_peers then
+				sess:send_to_peers("sync_sound_event", player, event_id)
+			end
+		end)
+		pcall(function()
+			if sess.send_to_peers then
+				sess:send_to_peers("unit_sound_play", player, event_id)
+			end
+		end)
+	end
 
-	return ok_any
+	return true
 end
 
 function SoundboardGUI:_resolve_char_voice(char_name)
-	local voice_fallback = {
+	local fallbacks = {
 		german = "rb1",
 		american = "rb2",
 		russian = "rb3",
@@ -331,7 +355,7 @@ function SoundboardGUI:_resolve_char_voice(char_name)
 			if type(sdata.voice) == "string" and sdata.voice ~= "" then return sdata.voice end
 		end
 	end
-	return voice_fallback[char_name]
+	return fallbacks[char_name]
 end
 
 function SoundboardGUI:_get_default_player_voice()
@@ -342,7 +366,7 @@ function SoundboardGUI:_get_default_player_voice()
 			if v then return v end
 		end
 	end
-	return "rb2"
+	return nil
 end
 
 function SoundboardGUI:restore_player_voice()
@@ -350,30 +374,56 @@ function SoundboardGUI:restore_player_voice()
 	if alive(player) and player:sound() then
 		local snd = player:sound()
 		snd._speaking = nil
-		if snd._last_speech then
-			pcall(function() snd._last_speech:stop() end)
-			snd._last_speech = nil
-		end
-		local def_voice = self:_get_default_player_voice()
-		pcall(function() snd:set_voice(def_voice) end)
-		if player:sound_source() then
-			pcall(function() player:sound_source():set_switch("robber", def_voice) end)
+		-- Only restore default voice when DEFAULT voice mode (index 1) is selected
+		if (self._voice_idx or 1) == 1 then
+			local def_voice = self:_get_default_player_voice()
+			if def_voice then
+				pcall(function() snd:set_voice(def_voice) end)
+				if player:sound_source() then
+					pcall(function() player:sound_source():set_switch("robber", def_voice) end)
+				end
+			end
 		end
 	end
+end
+
+function SoundboardGUI:_resolve_forced_voice_from_name(name)
+	if type(name) ~= "string" then return nil end
+	local low = string.lower(name)
+	if string.find(low, "[hox]", 1, true) then
+		return self:_resolve_char_voice("russian") or "rb3"
+	elseif string.find(low, "[wolf]", 1, true) then
+		return self:_resolve_char_voice("german") or "rb1"
+	elseif string.find(low, "[chains]", 1, true) then
+		return self:_resolve_char_voice("spanish") or "rb4"
+	elseif string.find(low, "[dallas]", 1, true) then
+		return self:_resolve_char_voice("american") or "rb2"
+	end
+	return nil
 end
 
 function SoundboardGUI:_apply_selected_voice()
 	local player = managers and managers.player and managers.player:player_unit()
 	if not (alive(player) and player:sound()) then return end
-	local entry = self.VOICES[self._voice_idx]
+	local entry = self.VOICES[self._voice_idx or 1]
 	local target_voice = nil
-	if entry and entry.char then
-		target_voice = self:_resolve_char_voice(entry.char) or entry.fallback
+	if entry and entry.fallback then
+		target_voice = entry.fallback
+	elseif entry and entry.char then
+		target_voice = self:_resolve_char_voice(entry.char)
 	else
-		target_voice = self:_get_default_player_voice()
+		target_voice = self:_get_default_player_voice() or "rb2"
 	end
 	if target_voice then
-		pcall(function() player:sound():set_voice(target_voice) end)
+		local snd = player:sound()
+		pcall(function() snd._voice = target_voice end)
+		pcall(function() snd:set_voice(target_voice) end)
+		if player:sound_source() then
+			pcall(function() player:sound_source():set_switch("robber", target_voice) end)
+		end
+		if snd._sound_source then
+			pcall(function() snd._sound_source:set_switch("robber", target_voice) end)
+		end
 	end
 end
 
@@ -657,14 +707,37 @@ function SoundboardGUI:_get_sound_source()
 end
 
 function SoundboardGUI:stop_sounds(from_remote)
+	local player = managers and managers.player and managers.player:player_unit()
+	if alive(player) then
+		if player:sound_source() then
+			pcall(function() player:sound_source():stop() end)
+		end
+		if player:sound() then
+			pcall(function()
+				player:sound()._speaking = nil
+				if player:sound().stop then
+					player:sound():stop()
+				end
+			end)
+		end
+	end
 	if self._sound_source then
 		pcall(function() self._sound_source:stop() end)
 	end
 	if managers and managers.menu and managers.menu._sound_source then
 		pcall(function() managers.menu._sound_source:stop() end)
 	end
-	if managers and managers.dialog and managers.dialog._narrator_sound then
-		pcall(function() managers.dialog._narrator_sound:stop() end)
+	if managers and managers.dialog then
+		pcall(function()
+			if managers.dialog._narrator_sound then
+				managers.dialog._narrator_sound:stop()
+			end
+			if managers.dialog.stop then
+				managers.dialog:stop()
+			elseif managers.dialog.stop_all then
+				managers.dialog:stop_all()
+			end
+		end)
 	end
 	if self._last_sfx_id then
 		local last = self._last_sfx_id
@@ -684,16 +757,39 @@ function SoundboardGUI:stop_sounds(from_remote)
 		end end
 end
 
+function SoundboardGUI:play_selected()
+	local item = self._selected_item or self._last_played_item
+	if item then
+		self:_play_item(item)
+		return true
+	end
+	return false
+end
+
 function SoundboardGUI:toggle()
-	if self._visible then self:hide() else self:show() end
+	local now = TimerManager and TimerManager:game() and TimerManager:game():time() or 0
+	if self._last_toggle_t and (now - self._last_toggle_t) < 0.12 then
+		return
+	end
+	self._last_toggle_t = now
+	if self._visible then
+		self:hide()
+	else
+		local ok, err = pcall(function() self:show() end)
+		if not ok then
+			self._visible = false
+			if self._ws then
+				pcall(function() Overlay:gui():destroy_workspace(self._ws) end)
+				self._ws = nil
+			end
+			pcall(function() self:_build_gui(); self:show() end)
+		end
+	end
 end
 
 function SoundboardGUI:show()
 	if self._visible then return end
-	self._visible = true
 	self._skip_next_text = true
-
-	self:restore_player_voice()
 
 	local prev_count = #self.CATEGORIES
 	self:_rebuild_categories()
@@ -705,7 +801,13 @@ function SoundboardGUI:show()
 		self:_build_gui()
 	end
 
-	self._ws:show()
+	if not self._ws then
+		self:_build_gui()
+	end
+	self._visible = true
+	if self._ws and self._ws.show then
+		self._ws:show()
+	end
 	self:_refresh_list()
 
 	if self._ws and self._ws.connect_keyboard and Input and Input:keyboard() then
@@ -738,7 +840,8 @@ function SoundboardGUI:hide()
 	if not self._visible then return end
 	self._visible = false
 
-	self:restore_player_voice()
+	-- Keep selected voice and selected/last item so playback continues after closing GUI
+	self:_apply_selected_voice()
 
 	if self._ws then
 		if self._ws.disconnect_keyboard then self._ws:disconnect_keyboard() end
@@ -956,6 +1059,11 @@ function SoundboardGUI:_refresh_list()
 end
 
 function SoundboardGUI:_try_post_id(id)
+	local player = managers and managers.player and managers.player:player_unit()
+	if alive(player) and player:sound_source() then
+		local ok, res = pcall(function() return player:sound_source():post_event(id) end)
+		if ok and res then self._last_sfx_id = id; return true end
+	end
 	local src = self:_get_sound_source()
 	if src then
 		local ok, res = pcall(function() return src:post_event(id) end)
@@ -998,7 +1106,8 @@ function SoundboardGUI:_play_direct_sfx(id, sync_to_all_peers)
 	end
 
 	if played_ev and sync_to_all_peers then
-		self:_send_native_peer_sound(played_ev, nil)
+		-- 1) Native vanilla peer broadcast (skip_prefix = true via raw say RPC so players WITHOUT mods hear exact Wwise event)
+		-- 2) Fallback sync for mod users in case host DAHM filters raw say RPCs
 	end
 
 	return played_ev ~= nil, played_ev
@@ -1006,6 +1115,8 @@ end
 
 function SoundboardGUI:_play_item(item)
 	if not item then return end
+	self._selected_item = item
+	self._last_played_item = item
 	local is_lobby_sync = (self._mode == "say")
 	local item_type = item.mode or "say"
 	local player = managers and managers.player and managers.player:player_unit()
@@ -1013,7 +1124,16 @@ function SoundboardGUI:_play_item(item)
 	if item_type == "say" and alive(player) and player:sound() then
 		self:_apply_selected_voice()
 		player:sound()._speaking = nil
-		pcall(function() player:sound():say(item.id, is_lobby_sync, false) end)
+		self:_apply_selected_voice()
+		local ok_say, say_res = pcall(function() return player:sound():say(item.id, is_lobby_sync, false) end)
+		if not (ok_say and say_res) then
+			local ok_sfx, actual_ev = self:_play_direct_sfx(item.id, is_lobby_sync)
+			if ok_sfx then
+				self._status = (is_lobby_sync and "ALL HEAR (SFX/DLG): " or "LOCAL SFX/DLG: ") .. (actual_ev or item.id)
+				if self._status_txt then self._status_txt:set_text(self._status) end
+				return
+			end
+		end
 		local now = TimerManager and TimerManager:game() and TimerManager:game():time() or 0
 		local fast = (now - self._last_say_t) < 0.85
 		self._last_say_t = now
@@ -1022,14 +1142,21 @@ function SoundboardGUI:_play_item(item)
 		else
 			self._status = "LOCAL VOICE: " .. item.id
 		end
-	elseif item.mission_el and is_lobby_sync and Network and Network.is_server and Network:is_server() and alive(player) then
-		local ok = pcall(function() item.mission_el:on_executed(player) end)
-		if ok then
-			self._status = "ALL HEAR (HOST MAP): " .. item.id
-		else
-			local ok2, actual_ev = self:_play_direct_sfx(item.id, true)
-			self._status = (ok2 and "ALL HEAR (SFX): " or "Unloaded: ") .. (actual_ev or item.id)
+	elseif item.mission_el then
+		local ok2, actual_ev = self:_play_direct_sfx(item.id, is_lobby_sync)
+		if not ok2 and is_lobby_sync and Network and Network.is_server and Network:is_server() and alive(player) then
+			local ok_el = pcall(function()
+				local prev_en = item.mission_el._values and item.mission_el._values.enabled
+				if item.mission_el._values then item.mission_el._values.enabled = true end
+				item.mission_el:on_executed(player)
+				if item.mission_el._values then item.mission_el._values.enabled = prev_en end
+			end)
+			if ok_el then
+				actual_ev = item.id
+				ok2 = true
+			end
 		end
+		self._status = (ok2 and ((is_lobby_sync and "ALL HEAR (MAP): " or "LOCAL MAP: ") .. (actual_ev or item.id))) or ("Unloaded: " .. item.id)
 	elseif item.ids or item.auto_match then
 		local candidates, seen = {}, {}
 		if item.auto_match and self._live_map_events then

@@ -63,7 +63,7 @@ SoundboardGUI.STATIC_CATEGORIES = SoundboardGUI.STATIC_CATEGORIES or {
 		{ id = "s20x_sin", name = "Cuffed, I'll lockpick" }, { id = "s21x_sin", name = "Cuffs off, I'm free" },
 		{ id = "s32x_sin", name = "Out of cable ties" }, { id = "s40x_sin", name = "Last trip mine" },
 		{ id = "e02x_sin", name = "[Wolf] Don't stop, get up!" }, { id = "s11x_sin", name = "[Wolf] Keep me covered!" },
-		{ id = "s11x_plu", name = "[Wolf] Got my back?" }, { id = "g71", name = "[Chains] Chopper Insertion" },
+		{ id = "s11x_plu", name = "[Wolf] Got my back?" },
 		{ id = "s05b_sin", name = "[Hox] Would've died" }, { id = "s05a_sin", name = "[Hox] Patch me up" },
 	}},
 	{ name = "HEIST QUOTES (ALL)", mode = "say", items = {
