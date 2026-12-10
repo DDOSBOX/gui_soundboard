@@ -69,13 +69,13 @@ SoundboardGUI.STATIC_CATEGORIES = {
 	{ name = "HEIST QUOTES (ALL)", mode = "say", items = {
 		{ id = "fwb_80", name = "[FWB] This is a robbery!" }, { id = "fwb_75", name = "[FWB] Lot of money!" },
 		{ id = "fwb_03", name = "[FWB] Give me keycard" }, { id = "fwb_12", name = "[FWB] Blow the wall!" },
-		{ id = "fwb_34", name = "[FWB] Thermite burning!" }, { id = "fwb_51", name = "[FWB] Vault is open!" },
+		{ id = "fwb_34", name = "[FWB] Thermite burning!" }, { id = "fwb_51", name = "[FWB] Vault is open!", mode = "sfx" },
 		{ id = "str_40", name = "[STR] Shut the fuck up Matt!" }, { id = "str_18", name = "[STR] Get the fuck out Matt!" },
 		{ id = "str_21", name = "[STR] Burn, burn! (BBQ)" }, { id = "str_31", name = "[STR] You piece of shit!" },
 		{ id = "str_05", name = "[STR] Keep moving!" }, { id = "str_50", name = "[STR] Chopper is here!" },
-		{ id = "apa_39", name = "[APA] Clear the roof!" }, { id = "apa_21", name = "[APA] Hey, sup?" },
-		{ id = "apa_29", name = "[APA] Burn this place!" }, { id = "apa_10", name = "[APA] Saw the door!" },
-		{ id = "apa_55", name = "[APA] Panic room secured!" }, { id = "bri_12", name = "[BRI] Oh no! No no no!" },
+		{ id = "apa_21", name = "[APA] Greet Gangsters: Hey, sup?" }, { id = "apa_02", name = "[APA] Hey guys / Greeting" },
+		{ id = "apa_12", name = "[APA] Looking for Chavez" }, { id = "apa_39", name = "[APA] Clear the roof!" },
+		{ id = "apa_29", name = "[APA] Burn this place!" }, { id = "apa_10", name = "[APA] Saw the door!" }, { id = "bri_12", name = "[BRI] Oh no! No no no!" },
 		{ id = "bri_24", name = "[BRI] How about weather?" }, { id = "bri_50", name = "[BRI] Scuba time! Dive!" },
 		{ id = "bri_08", name = "[BRI] Convoy hit!" }, { id = "bri_33", name = "[BRI] Light the flare!" },
 		{ id = "dia_45", name = "[DIA] Fuck, seen us!" }, { id = "dia_23", name = "[DIA] Come to daddy" },
@@ -113,7 +113,7 @@ SoundboardGUI.STATIC_CATEGORIES = {
 		{ id = "bdz_c01x_plu", name = "Bulldozer Contact" }, { id = "bdz_visor_break", name = "Dozer Visor Break" },
 		{ id = "cm1_a01x_any", name = "Civ Scream (Male 1)" }, { id = "cm2_a01x_any", name = "Civ Scream (Male 2)" },
 		{ id = "cf1_a01x_any", name = "Civ Scream (Female 1)" }, { id = "cf2_a01x_any", name = "Civ Scream (Female 2)" },
-		{ id = "th1_c01x_plu", name = "Gangsters Contact" }, { id = "sw2_m01x_plu", name = "SWAT: Retreat!" },
+		{ id = "th1_c01x_plu", name = "Gangsters Contact" }, { id = "th1_a01x_any", name = "[APA] Gangster: Stay back, bro!" }, { id = "sw2_m01x_plu", name = "SWAT: Retreat!" },
 		{ id = "sw2_s01x_sin", name = "SWAT: Surrendering" }, { id = "sw1_g90", name = "SWAT: Fire! Fire!" },
 	}},
 	{ name = "SFX: UI & HUD", mode = "sfx", items = {
@@ -244,7 +244,7 @@ function SoundboardGUI:_detect_item_heist(item)
 		if string.find(mh, "counterfeit", 1, true) then return "suburbia" end
 		if string.find(mh, "undercover", 1, true) then return "secret_stash" end
 	end
-	local low_id = string.lower(tostring(item.id or ""))
+	local low_id = string.lower(tostring(item.id or "") .. " " .. tostring(item.dialog_id or ""))
 	for prefix, hid in pairs(self.HEIST_PREFIXES) do
 		if string.sub(low_id, 1, #prefix) == prefix then
 			return hid
@@ -451,6 +451,7 @@ function SoundboardGUI:_rebuild_categories()
 						local is_char_line = not (string.sub(snd, 1, 5) == "Play_" or string.sub(snd, 1, 5) == "play_")
 						table.insert(dlg_items, {
 							id = snd,
+							dialog_id = did,
 							name = (is_char_line and "[ALL HEAR] " or "[BAIN/SFX] ") .. did,
 							mode = is_char_line and "say" or "sfx"
 						})
@@ -474,7 +475,7 @@ function SoundboardGUI:_rebuild_categories()
 					for eid, el in pairs(script._elements) do
 						local vals = type(el) == "table" and el._values
 						local ev = type(vals) == "table" and vals.sound_event
-						if is_valid_event_name(ev) and not map_seen[ev] then
+						if is_valid_event_name(ev) and not map_seen[ev] and not is_music_item(ev, edesc) then
 							map_seen[ev] = true
 							local edesc = (type(el._editor_name) == "string" and el._editor_name ~= "") and el._editor_name or tostring(eid)
 							local entry = {
@@ -542,7 +543,7 @@ function SoundboardGUI:_rebuild_categories()
 				if type(wname) == "string" and type(wdata) == "table" and type(wdata.sounds) == "table" then
 					local label = WEAPON_LABELS[wname] or wname
 					for skey, svalg in pairs(wdata.sounds) do
-						if is_valid_event_name(svalg) and not wpn_seen[svalg] then
+						if is_valid_event_name(svalg) and not wpn_seen[svalg] and not is_music_item(svalg, tostring(skey)) then
 							wpn_seen[svalg] = true
 							table.insert(wpn_items, {
 								id = svalg,
@@ -568,7 +569,7 @@ function SoundboardGUI:_rebuild_categories()
 				if type(iname) == "string" and type(idata) == "table" then
 					for _, field in ipairs({ "sound_start", "sound_interupt", "sound_done", "sound_event" }) do
 						local ev = idata[field]
-						if is_valid_event_name(ev) and not int_seen[ev] then
+						if is_valid_event_name(ev) and not int_seen[ev] and not is_music_item(ev, iname) then
 							int_seen[ev] = true
 							table.insert(int_items, {
 								id = ev,
@@ -586,26 +587,31 @@ function SoundboardGUI:_rebuild_categories()
 		table.insert(cats, { name = "INTERACT (" .. #int_items .. ")", mode = "sfx", items = int_items })
 	end
 
-	-- 5. MUSIC
-	local mus_items, mus_seen = {}, {}
+	-- Collect heist music events to exclude background music while keeping heist SFX like Dancefloor Music
+	local music_events = {}
 	if tweak_data and tweak_data.music then
 		pcall(function()
-			local function scan_mus(tbl, prefix)
-				for k, v in pairs(tbl) do
-					if type(v) == "string" and is_valid_event_name(v) and not mus_seen[v] then
-						mus_seen[v] = true
-						table.insert(mus_items, { id = v, name = prefix .. tostring(k) .. ": " .. v, mode = "sfx" })
+			local function collect_mus(tbl)
+				for _, v in pairs(tbl) do
+					if type(v) == "string" then
+						music_events[string.lower(v)] = true
 					elseif type(v) == "table" then
-						scan_mus(v, type(k) == "string" and (k .. " | ") or prefix)
+						collect_mus(v)
 					end
 				end
 			end
-			scan_mus(tweak_data.music, "")
-		end)
-		table.sort(mus_items, function(a, b) return a.name < b.name end)
-	end
-	if #mus_items > 0 then
-		table.insert(cats, { name = "MUSIC (" .. #mus_items .. ")", mode = "sfx", items = mus_items })
+			collect_mus(tweak_data.music)
+			end)
+		end
+	local function is_music_item(ev, name)
+		local low_ev = string.lower(tostring(ev or ""))
+		local low_nm = string.lower(tostring(name or ""))
+		if string.find(low_ev, "dancefloor", 1, true) or string.find(low_nm, "dancefloor", 1, true) then
+			return false
+		end
+		if music_events[low_ev] then return true end
+		if string.find(low_ev, "_music", 1, true) or string.find(low_ev, "anticipation", 1, true) or string.find(low_ev, "control", 1, true) then return true end
+		return false
 	end
 
 	-- 6. ALL GAME SFX
@@ -613,7 +619,7 @@ function SoundboardGUI:_rebuild_categories()
 	for _, item in ipairs(map_items) do all_seen[item.id] = true; table.insert(all_items, item) end
 	for _, item in ipairs(wpn_items) do if not all_seen[item.id] then all_seen[item.id] = true; table.insert(all_items, item) end end
 	for _, item in ipairs(int_items) do if not all_seen[item.id] then all_seen[item.id] = true; table.insert(all_items, item) end end
-	for _, item in ipairs(mus_items) do if not all_seen[item.id] then all_seen[item.id] = true; table.insert(all_items, item) end end
+	
 
 	if tweak_data then
 		pcall(function()
@@ -625,15 +631,15 @@ function SoundboardGUI:_rebuild_categories()
 					local is_snd_key = in_sound_branch
 						or string.find(kstr, "sound", 1, true)
 						or string.find(kstr, "stinger", 1, true)
-						or string.find(kstr, "music", 1, true)
+						
 						or string.find(kstr, "fire", 1, true)
 						or string.find(kstr, "explode", 1, true)
 						or string.find(kstr, "alert", 1, true)
 						or string.find(kstr, "alarm", 1, true)
-					if type(v) == "string" and is_snd_key and is_valid_event_name(v) and not all_seen[v] then
+					if type(v) == "string" and is_snd_key and is_valid_event_name(v) and not all_seen[v] and not is_music_item(v, kstr) then
 						all_seen[v] = true
 						table.insert(all_items, { id = v, name = v, mode = "sfx" })
-					elseif type(v) == "table" and kstr ~= "dialog" then
+					elseif type(v) == "table" and kstr ~= "dialog" and kstr ~= "music" then
 						scan_tweak(v, depth + 1, is_snd_key)
 					end
 				end
@@ -656,7 +662,8 @@ function SoundboardGUI:_rebuild_categories()
 				for _, it in ipairs(cat.items) do
 					local item_hid = self:_detect_item_heist(it)
 					local key = tostring(it.id) .. "|" .. tostring(it.mode or cat.mode)
-					if item_hid == cur_level and not cur_seen[key] then
+					local is_apa_extra = (cur_level == "apartment" and (string.sub(string.lower(tostring(it.id or "")), 1, 4) == "th1_" or string.find(string.lower(tostring(it.id or "") .. " " .. tostring(it.name or "")), "chavez", 1, true) ~= nil))
+					if (item_hid == cur_level or is_apa_extra) and not cur_seen[key] then
 						cur_seen[key] = true
 						table.insert(cur_items, {
 							id = it.id,
@@ -1095,9 +1102,23 @@ function SoundboardGUI:_play_direct_sfx(id, sync_to_all_peers)
 	end
 
 	if not played_ev and managers and managers.dialog then
-		if managers.dialog._dialog_list and managers.dialog._dialog_list[id] then
-			local snd = managers.dialog._dialog_list[id].sound
-			if snd and self:_try_post_id(snd) then played_ev = snd end
+		if managers.dialog._dialog_list then
+			if managers.dialog._dialog_list[id] then
+				local snd = managers.dialog._dialog_list[id].sound
+				if snd and self:_try_post_id(snd) then played_ev = snd end
+			end
+			if not played_ev then
+				local low_id = string.lower(id)
+				for did, ddata in pairs(managers.dialog._dialog_list) do
+					if type(did) == "string" and type(ddata) == "table" and string.lower(did) == low_id then
+						local snd = ddata.sound or did
+						if self:_try_post_id(snd) then
+							played_ev = snd
+							break
+						end
+					end
+				end
+			end
 		end
 		if not played_ev and managers.dialog.queue_dialog then
 			local ok, res = pcall(function() return managers.dialog:queue_dialog(id, {}) end)
