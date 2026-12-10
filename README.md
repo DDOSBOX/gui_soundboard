@@ -1,5 +1,3 @@
-<img width="3456" height="1152" alt="Gemini_Generated_Image_dyiebxdyiebxdyie" src="https://github.com/user-attachments/assets/bd369ef3-e0ab-4e9d-837c-ebd3213e4fee" />
-
 # GUI Soundboard — PAYDAY: The Heist
 
 An in-game visual soundboard mod for **PAYDAY: The Heist** built for **DAHM4PD / DorHUD**. It provides an interactive UI with real-time search, categorized voice lines, heist quotes, map triggers, SFX, and a live character voice switcher.
