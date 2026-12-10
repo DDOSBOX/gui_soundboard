@@ -20,6 +20,7 @@ An in-game visual soundboard mod for **PAYDAY: The Heist** built for **DAHM4PD /
   * **Left Mouse Button (LMB):** Play selected sound/quote.
   * **Right Mouse Button (RMB) / `STOP / RESET`:** Stop active sounds and restore your default character voice.
   * **Escape:** Close the soundboard window.
+<img width="1920" height="1080" alt="20261210071924_1" src="https://github.com/user-attachments/assets/7e8ec902-377f-4707-bdcf-31a1d057d573" />
 
 ---
 
