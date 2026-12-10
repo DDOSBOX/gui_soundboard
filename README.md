@@ -14,7 +14,6 @@ An in-game visual soundboard mod for **PAYDAY: The Heist** built for **DAHM4PD /
 * **Lobby & Local Playback Modes:**
   * `MODE: ALL HEAR (LOBBY)` — broadcasts supported heister voice lines, heist quotes, and synced unit sound events to other players in the lobby.
   * `MODE: LOCAL ONLY` — plays any voice line, Bain quote, music track, or sound effect locally without broadcasting.
-* **Live Voice Switcher:** Switch your character's voice profile on the fly between **Default**, **Wolf** (`rb1`), **Dallas** (`rb2`), **Chains** (`rb4`), and **Hoxton** (`rb3`), with automatic voice restoration on close or reset.
 * **Dynamic Heist & Map Scanners:** Automatically scans the active heist for mission sound triggers, ambient emitters, weapon sounds, interaction cues, and music tracks.
 * **Quick Controls:**
   * **Left Mouse Button (LMB):** Play selected sound/quote.
