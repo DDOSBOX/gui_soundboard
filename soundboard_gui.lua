@@ -43,7 +43,52 @@ SoundboardGUI.STATIC_CATEGORIES = {
 			mode = "sfx",
 			map_hint = "Diamond Heist"
 		},
+		{
+			ids = {
+				"Play_bridge_explosion", "bridge_explosion", "bri_bridge_explosion", "bri_explode",
+				"Play_bri_explode", "Play_c4_explode", "c4_explode", "Play_explosion", "explosion"
+			},
+			id = "Play_bridge_explosion",
+			auto_match = { "bridge", "explode", "explosion", "detonate", "collapse", "demo" },
+			name = "[Green Bridge] Bridge Explosion",
+			mode = "sfx",
+			map_hint = "Green Bridge"
+		},
+		{
+			ids = {
+				"Play_giant_talk", "Play_giant_scream", "Play_giant_help", "Play_giant_thank",
+				"giant_talk", "giant_scream", "giant_help", "giant_thank",
+				"Play_bri_giant", "bri_giant", "Play_chinese_prisoner", "chinese_prisoner"
+			},
+			id = "Play_giant_talk",
+			auto_match = { "giant", "chinese", "prisoner", "escort" },
+			name = "[Green Bridge] Giant Voice (Talk / Escort)",
+			mode = "sfx",
+			map_hint = "Green Bridge"
+		},
+		{
+			ids = {
+				"Play_giant_scream", "Play_giant_down", "Play_giant_pain", "Play_giant_cuffed",
+				"giant_scream", "giant_down", "giant_pain", "giant_cuffed"
+			},
+			id = "Play_giant_scream",
+			auto_match = { "giant", "prisoner", "scream", "pain", "cuff" },
+			name = "[Green Bridge] Giant Voice (Scream / Down)",
+			mode = "sfx",
+			map_hint = "Green Bridge"
+		},
 	}},
+			{
+			ids = {
+				"Play_bridge_explosion", "bridge_explosion", "bri_bridge_explosion", "bri_explode",
+				"Play_bri_explode", "Play_c4_explode", "c4_explode", "Play_explosion", "explosion"
+		},
+			id = "Play_bridge_explosion",
+			auto_match = { "bridge", "explode", "explosion", "detonate", "collapse", "demo" },
+			name = "[Green Bridge] Bridge Explosion",
+			mode = "sfx",
+			map_hint = "Green Bridge"
+		},
 	{ name = "HEISTERS (ALL HEAR)", mode = "say", items = {
 		{ id = "a01x_any", name = "Let's do this!" }, { id = "g90", name = "Fight on, lads!" },
 		{ id = "g29", name = "Swearing" }, { id = "g60", name = "Devastated swearing" },
@@ -429,6 +474,33 @@ end
 
 function SoundboardGUI:_rebuild_categories()
 	local cats = {}
+	local music_events = {}
+	if tweak_data and tweak_data.music then
+		pcall(function()
+			local function collect_mus(tbl)
+				for _, v in pairs(tbl) do
+					if type(v) == "string" then
+						music_events[string.lower(v)] = true
+					elseif type(v) == "table" then
+						collect_mus(v)
+					end
+				end
+			end
+			collect_mus(tweak_data.music)
+		end)
+	end
+
+	local function is_music_item(ev, name)
+		local low_ev = string.lower(tostring(ev or ""))
+		local low_nm = string.lower(tostring(name or ""))
+		if string.find(low_ev, "dancefloor", 1, true) or string.find(low_nm, "dancefloor", 1, true) then
+			return false
+		end
+		if music_events[low_ev] then return true end
+		if string.find(low_ev, "_music", 1, true) or string.find(low_ev, "anticipation", 1, true) or string.find(low_ev, "control", 1, true) then return true end
+		return false
+	end
+
 	local custom_cat = { name = "CUSTOM / SPECIAL", mode = "sfx", items = {} }
 	for _, item in ipairs(self.STATIC_CATEGORIES[1].items) do
 		table.insert(custom_cat.items, item)
@@ -487,6 +559,22 @@ function SoundboardGUI:_rebuild_categories()
 							}
 							table.insert(map_items, entry)
 							table.insert(self._live_map_events, entry)
+						elseif type(vals) == "table" then
+							for vk, vv in pairs(vals) do
+								if type(vk) == "string" and (string.find(string.lower(vk), "sound", 1, true) or string.find(string.lower(vk), "event", 1, true) or string.find(string.lower(vk), "audio", 1, true)) and is_valid_event_name(vv) and not map_seen[vv] and not is_music_item(vv, vk) then
+									map_seen[vv] = true
+									local edesc = (type(el._editor_name) == "string" and el._editor_name ~= "") and el._editor_name or tostring(eid)
+									local entry = {
+										id = vv,
+										edesc = edesc,
+										name = "[" .. edesc .. "] " .. vv,
+										mode = "sfx",
+										mission_el = el
+									}
+									table.insert(map_items, entry)
+									table.insert(self._live_map_events, entry)
+								end
+							end
 						end
 					end
 				end
@@ -587,32 +675,6 @@ function SoundboardGUI:_rebuild_categories()
 		table.insert(cats, { name = "INTERACT (" .. #int_items .. ")", mode = "sfx", items = int_items })
 	end
 
-	-- Collect heist music events to exclude background music while keeping heist SFX like Dancefloor Music
-	local music_events = {}
-	if tweak_data and tweak_data.music then
-		pcall(function()
-			local function collect_mus(tbl)
-				for _, v in pairs(tbl) do
-					if type(v) == "string" then
-						music_events[string.lower(v)] = true
-					elseif type(v) == "table" then
-						collect_mus(v)
-					end
-				end
-			end
-			collect_mus(tweak_data.music)
-			end)
-		end
-	local function is_music_item(ev, name)
-		local low_ev = string.lower(tostring(ev or ""))
-		local low_nm = string.lower(tostring(name or ""))
-		if string.find(low_ev, "dancefloor", 1, true) or string.find(low_nm, "dancefloor", 1, true) then
-			return false
-		end
-		if music_events[low_ev] then return true end
-		if string.find(low_ev, "_music", 1, true) or string.find(low_ev, "anticipation", 1, true) or string.find(low_ev, "control", 1, true) then return true end
-		return false
-	end
 
 	-- 6. ALL GAME SFX
 	local all_items, all_seen, visited = {}, {}, {}
@@ -663,7 +725,8 @@ function SoundboardGUI:_rebuild_categories()
 					local item_hid = self:_detect_item_heist(it)
 					local key = tostring(it.id) .. "|" .. tostring(it.mode or cat.mode)
 					local is_apa_extra = (cur_level == "apartment" and (string.sub(string.lower(tostring(it.id or "")), 1, 4) == "th1_" or string.find(string.lower(tostring(it.id or "") .. " " .. tostring(it.name or "")), "chavez", 1, true) ~= nil))
-					if (item_hid == cur_level or is_apa_extra) and not cur_seen[key] then
+					local is_bri_extra = (cur_level == "bridge" and (tostring(it.map_hint or "") == "Green Bridge" or string.find(string.lower(tostring(it.id or "") .. " " .. tostring(it.name or "")), "bridge", 1, true) ~= nil or string.find(string.lower(tostring(it.id or "") .. " " .. tostring(it.name or "")), "giant", 1, true) ~= nil))
+					if (item_hid == cur_level or is_apa_extra or is_bri_extra) and not cur_seen[key] then
 						cur_seen[key] = true
 						table.insert(cur_items, {
 							id = it.id,
@@ -1153,6 +1216,13 @@ function SoundboardGUI:_play_item(item)
 				self._status = (is_lobby_sync and "ALL HEAR (SFX/DLG): " or "LOCAL SFX/DLG: ") .. (actual_ev or item.id)
 				if self._status_txt then self._status_txt:set_text(self._status) end
 				return
+			elseif managers and managers.dialog and managers.dialog.queue_dialog then
+				local ok_q, q_res = pcall(function() return managers.dialog:queue_dialog(item.id, {}) end)
+				if ok_q and q_res then
+					self._status = (is_lobby_sync and "ALL HEAR (DLG): " or "LOCAL DLG: ") .. item.id
+					if self._status_txt then self._status_txt:set_text(self._status) end
+					return
+				end
 			end
 		end
 		local now = TimerManager and TimerManager:game() and TimerManager:game():time() or 0
@@ -1187,6 +1257,22 @@ function SoundboardGUI:_play_item(item)
 					if string.find(hay, string.lower(kw), 1, true) and not seen[me.id] then
 						seen[me.id] = true
 						table.insert(candidates, me)
+					end
+				end
+			end
+		end
+		if #candidates == 0 and self.CATEGORIES then
+			for _, cat in ipairs(self.CATEGORIES) do
+				if string.find(string.upper(tostring(cat.name or "")), "MAP SFX", 1, true) and type(cat.items) == "table" then
+					for _, mitem in ipairs(cat.items) do
+						local hay = string.lower(tostring(mitem.id or "") .. " " .. tostring(mitem.name or ""))
+						for _, kw in ipairs(item.auto_match or {}) do
+							if string.find(hay, string.lower(kw), 1, true) and not seen[mitem.id] then
+								seen[mitem.id] = true
+								table.insert(candidates, mitem)
+								break
+							end
+						end
 					end
 				end
 			end
