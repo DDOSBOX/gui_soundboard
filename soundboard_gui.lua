@@ -1,6 +1,12 @@
 SoundboardGUI = SoundboardGUI or {}
 
-SoundboardGUI.STATIC_CATEGORIES = {
+-- base.lua requires this file from three hooks (menumanager, networkpeer,
+-- hudmanager). A second load must not reset live state (open workspace,
+-- search text, selected category) or rebuild the static tables.
+if SoundboardGUI._gsb_loaded then return SoundboardGUI end
+SoundboardGUI._gsb_loaded = true
+
+SoundboardGUI.STATIC_CATEGORIES = SoundboardGUI.STATIC_CATEGORIES or {
 	{ name = "CUSTOM / SPECIAL", mode = "sfx", items = {
 		{
 			ids = {
@@ -46,7 +52,7 @@ SoundboardGUI.STATIC_CATEGORIES = {
 		{
 			ids = {
 				"Play_bridge_explosion", "bridge_explosion", "bri_bridge_explosion", "bri_explode",
-				"Play_bri_explode", "Play_c4_explode", "c4_explode", "Play_explosion", "explosion"
+				"Play_bri_explode", "Play_explosion"
 			},
 			id = "Play_bridge_explosion",
 			auto_match = { "bridge", "explode", "explosion", "detonate", "collapse", "demo" },
@@ -56,8 +62,8 @@ SoundboardGUI.STATIC_CATEGORIES = {
 		},
 		{
 			ids = {
-				"Play_giant_talk", "Play_giant_scream", "Play_giant_help", "Play_giant_thank",
-				"giant_talk", "giant_scream", "giant_help", "giant_thank",
+				"Play_giant_talk", "Play_giant_help", "Play_giant_thank",
+				"giant_talk", "giant_help", "giant_thank",
 				"Play_bri_giant", "bri_giant", "Play_chinese_prisoner", "chinese_prisoner"
 			},
 			id = "Play_giant_talk",
@@ -78,17 +84,6 @@ SoundboardGUI.STATIC_CATEGORIES = {
 			map_hint = "Green Bridge"
 		},
 	}},
-			{
-			ids = {
-				"Play_bridge_explosion", "bridge_explosion", "bri_bridge_explosion", "bri_explode",
-				"Play_bri_explode", "Play_c4_explode", "c4_explode", "Play_explosion", "explosion"
-		},
-			id = "Play_bridge_explosion",
-			auto_match = { "bridge", "explode", "explosion", "detonate", "collapse", "demo" },
-			name = "[Green Bridge] Bridge Explosion",
-			mode = "sfx",
-			map_hint = "Green Bridge"
-		},
 	{ name = "HEISTERS (ALL HEAR)", mode = "say", items = {
 		{ id = "a01x_any", name = "Let's do this!" }, { id = "g90", name = "Fight on, lads!" },
 		{ id = "g29", name = "Swearing" }, { id = "g60", name = "Devastated swearing" },
@@ -204,12 +199,12 @@ SoundboardGUI.STATIC_CATEGORIES = {
 	}},
 }
 
-SoundboardGUI.VOICES = {
+SoundboardGUI.VOICES = SoundboardGUI.VOICES or {
 	{ char = nil, fallback = nil, label = "DEFAULT" },
-	{ char = "german", fallback = "rb1", label = "WOLF" },
-	{ char = "american", fallback = "rb2", label = "DALLAS" },
-	{ char = "spanish", fallback = "rb4", label = "CHAINS" },
-	{ char = "russian", fallback = "rb3", label = "HOXTON" },
+	{ char = "wolf", aliases = { "german" }, fallback = "rb3", label = "WOLF" },
+	{ char = "dallas", aliases = { "russian" }, fallback = "rb4", label = "DALLAS" },
+	{ char = "chains", aliases = { "spanish" }, fallback = "rb1", label = "CHAINS" },
+	{ char = "hoxton", aliases = { "american" }, fallback = "rb2", label = "HOXTON" },
 }
 
 SoundboardGUI.CATEGORIES = SoundboardGUI.CATEGORIES or {}
@@ -225,9 +220,6 @@ SoundboardGUI._status = "Ready"
 SoundboardGUI._last_sfx_id = nil
 SoundboardGUI._live_map_events = {}
 SoundboardGUI._last_say_t = 0
-SoundboardGUI._peer_sources = SoundboardGUI._peer_sources or {}
-
-local SYNC_PREFIX = "[GSB_SFX]:"
 
 local WEAPON_LABELS = {
 	beretta92 = "B9-S", c45 = "Crosskill", raging_bull = "Bronco",
@@ -341,66 +333,79 @@ local function is_valid_event_name(s)
 	return true
 end
 
-function SoundboardGUI:_send_native_peer_sound(event_id, skip_prefix)
-	local player = managers and managers.player and managers.player:player_unit()
-	if not alive(player) then return false end
+-- Voice ids are character names ("dallas", ...) that map to speech prefixes
+-- ("rb1".."rb4"). PAYDAY: The Heist stores the heisters under language-like
+-- slot names. The game files prove the pairs: playermovement maps
+-- russian -> "_dallas", american -> "_hoxton", spanish -> "_chains", and
+-- german stays Wolf. CriminalsManager gives the voice per slot:
+-- russian "rb4", american "rb2", german "rb3", spanish "rb1".
+SoundboardGUI.CHAR_VOICE_FALLBACK = SoundboardGUI.CHAR_VOICE_FALLBACK or {
+	dallas = "rb4", russian = "rb4",
+	hoxton = "rb2", american = "rb2",
+	wolf = "rb3", german = "rb3",
+	chains = "rb1", spanish = "rb1"
+}
+SoundboardGUI.CHAR_VOICE_ALIAS = SoundboardGUI.CHAR_VOICE_ALIAS or {
+	dallas = "russian", hoxton = "american", wolf = "german", chains = "spanish"
+}
 
-	-- 1) Standard unit say RPC (vanilla clients receive and play via PlayerSound:say)
-	if player:network() then
-		pcall(function()
-			player:network():send("say", event_id)
-		end)
+function SoundboardGUI:_voice_from_char_data(name)
+	if type(name) ~= "string" or name == "" then return nil end
+	local low = string.lower(name)
+	-- The criminals manager holds the value the game sets at spawn, so it is the
+	-- most reliable source. tweak_data comes second.
+	if managers and managers.criminals and managers.criminals.character_static_data_by_name then
+		local ok, sdata = pcall(function() return managers.criminals:character_static_data_by_name(low) end)
+		if ok and type(sdata) == "table" then
+			if type(sdata.voice) == "string" and sdata.voice ~= "" then return sdata.voice end
+			if type(sdata.speech_prefix) == "string" and sdata.speech_prefix ~= "" then return sdata.speech_prefix end
+		end
 	end
-
-	-- 2) Session-level native RPCs if exposed in current PDTH / DAHM build
-	if managers and managers.network and managers.network:session() then
-		local sess = managers.network:session()
-		pcall(function()
-			if sess.send_to_peers_synched then
-				sess:send_to_peers_synched("say", player, event_id)
-			end
-		end)
-		pcall(function()
-			if sess.send_to_peers then
-				sess:send_to_peers("play_sound_event", player, event_id)
-			end
-		end)
-		pcall(function()
-			if sess.send_to_peers then
-				sess:send_to_peers("sync_sound_event", player, event_id)
-			end
-		end)
-		pcall(function()
-			if sess.send_to_peers then
-				sess:send_to_peers("unit_sound_play", player, event_id)
-			end
-		end)
+	if tweak_data and tweak_data.character and tweak_data.character[low] then
+		local cdata = tweak_data.character[low]
+		if type(cdata.voice) == "string" and cdata.voice ~= "" then return cdata.voice end
+		if type(cdata.speech_prefix) == "string" and cdata.speech_prefix ~= "" then return cdata.speech_prefix end
 	end
-
-	return true
+	return nil
 end
 
 function SoundboardGUI:_resolve_char_voice(char_name)
-	local fallbacks = {
-		german = "rb1",
-		american = "rb2",
-		russian = "rb3",
-		spanish = "rb4"
-	}
-	if not char_name then return nil end
-	if tweak_data and tweak_data.character and tweak_data.character[char_name] then
-		local cdata = tweak_data.character[char_name]
-		if type(cdata.speech_prefix) == "string" and cdata.speech_prefix ~= "" then return cdata.speech_prefix end
-		if type(cdata.voice) == "string" and cdata.voice ~= "" then return cdata.voice end
+	if type(char_name) ~= "string" or char_name == "" then return nil end
+	local low = string.lower(char_name)
+	local v = self:_voice_from_char_data(low)
+	if v then return v end
+	local alias = self.CHAR_VOICE_ALIAS and self.CHAR_VOICE_ALIAS[low]
+	if alias then
+		v = self:_voice_from_char_data(alias)
+		if v then return v end
 	end
-	if managers and managers.criminals and managers.criminals.character_static_data_by_name then
-		local ok, sdata = pcall(function() return managers.criminals:character_static_data_by_name(char_name) end)
-		if ok and type(sdata) == "table" then
-			if type(sdata.speech_prefix) == "string" and sdata.speech_prefix ~= "" then return sdata.speech_prefix end
-			if type(sdata.voice) == "string" and sdata.voice ~= "" then return sdata.voice end
+	return self.CHAR_VOICE_FALLBACK[low]
+end
+
+-- Speech prefix for one VOICES entry. nil means DEFAULT (player's own voice).
+function SoundboardGUI:_voice_for_entry(entry)
+	if type(entry) ~= "table" then return nil end
+	local v = self:_resolve_char_voice(entry.char)
+	if v then return v end
+	if type(entry.aliases) == "table" then
+		for _, name in ipairs(entry.aliases) do
+			v = self:_resolve_char_voice(name)
+			if v then return v end
 		end
 	end
-	return fallbacks[char_name]
+	if type(entry.fallback) == "string" and entry.fallback ~= "" then
+		return entry.fallback
+	end
+	return nil
+end
+
+function SoundboardGUI:_voice_label()
+	local entry = self.VOICES and self.VOICES[self._voice_idx or 1]
+	return (entry and entry.label) or "DEFAULT"
+end
+
+function SoundboardGUI:_is_default_voice()
+	return (self._voice_idx or 1) == 1
 end
 
 function SoundboardGUI:_get_default_player_voice()
@@ -414,62 +419,71 @@ function SoundboardGUI:_get_default_player_voice()
 	return nil
 end
 
-function SoundboardGUI:restore_player_voice()
+-- Set the 2D voice and the "robber" switch together, so dialog and units stay
+-- in sync. The first call remembers the player's own voice.
+function SoundboardGUI:_set_unit_voice(voice)
+	if type(voice) ~= "string" or voice == "" then return end
 	local player = managers and managers.player and managers.player:player_unit()
-	if alive(player) and player:sound() then
-		local snd = player:sound()
-		snd._speaking = nil
-		-- Only restore default voice when DEFAULT voice mode (index 1) is selected
-		if (self._voice_idx or 1) == 1 then
-			local def_voice = self:_get_default_player_voice()
-			if def_voice then
-				pcall(function() snd:set_voice(def_voice) end)
-				if player:sound_source() then
-					pcall(function() player:sound_source():set_switch("robber", def_voice) end)
-				end
-			end
+	if not alive(player) then return end
+	local snd = player:sound()
+	if snd then
+		-- PDTH has no snd._voice field, so read the real voice from the character
+		-- data. This keeps the restore on the right heister after an override.
+		if not self._orig_voice then self._orig_voice = self:_get_default_player_voice() or snd._voice end
+		pcall(function() if snd.set_voice then snd:set_voice(voice) end end)
+		pcall(function() snd._voice = voice end)
+		if snd._sound_source and snd._sound_source.set_switch then
+			pcall(function() snd._sound_source:set_switch("robber", voice) end)
 		end
 	end
+	if player.sound_source then
+		local ss = player:sound_source()
+		if ss and ss.set_switch then
+			pcall(function() ss:set_switch("robber", voice) end)
+		end
+	end
+end
+
+-- Put the player's own voice back and forget the captured value, without
+-- touching the speech state. A selected voice is a soundboard preview only, so
+-- the player never keeps another heister's voice.
+function SoundboardGUI:_put_back_own_voice()
+	local own = self._orig_voice or self:_get_default_player_voice()
+	if own then
+		self:_set_unit_voice(own)
+	end
+	self._orig_voice = nil
+end
+
+-- Put the local player back on their own voice and clear the speaking flag.
+function SoundboardGUI:restore_player_voice()
+	local player = managers and managers.player and managers.player:player_unit()
+	if not alive(player) then return end
+	local snd = player:sound()
+	if not snd then return end
+	pcall(function() snd._speaking = nil end)
+	self:_put_back_own_voice()
+	self._voice_override_active = nil
 end
 
 function SoundboardGUI:_resolve_forced_voice_from_name(name)
 	if type(name) ~= "string" then return nil end
 	local low = string.lower(name)
 	if string.find(low, "[hox]", 1, true) then
-		return self:_resolve_char_voice("russian") or "rb3"
+		return self:_resolve_char_voice("hoxton")
 	elseif string.find(low, "[wolf]", 1, true) then
-		return self:_resolve_char_voice("german") or "rb1"
+		return self:_resolve_char_voice("wolf")
 	elseif string.find(low, "[chains]", 1, true) then
-		return self:_resolve_char_voice("spanish") or "rb4"
+		return self:_resolve_char_voice("chains")
 	elseif string.find(low, "[dallas]", 1, true) then
-		return self:_resolve_char_voice("american") or "rb2"
+		return self:_resolve_char_voice("dallas")
 	end
 	return nil
 end
 
-function SoundboardGUI:_apply_selected_voice()
-	local player = managers and managers.player and managers.player:player_unit()
-	if not (alive(player) and player:sound()) then return end
-	local entry = self.VOICES[self._voice_idx or 1]
-	local target_voice = nil
-	if entry and entry.fallback then
-		target_voice = entry.fallback
-	elseif entry and entry.char then
-		target_voice = self:_resolve_char_voice(entry.char)
-	else
-		target_voice = self:_get_default_player_voice() or "rb2"
-	end
-	if target_voice then
-		local snd = player:sound()
-		pcall(function() snd._voice = target_voice end)
-		pcall(function() snd:set_voice(target_voice) end)
-		if player:sound_source() then
-			pcall(function() player:sound_source():set_switch("robber", target_voice) end)
-		end
-		if snd._sound_source then
-			pcall(function() snd._sound_source:set_switch("robber", target_voice) end)
-		end
-	end
+function SoundboardGUI:get_selected_voice_id()
+	local entry = self.VOICES and self.VOICES[self._voice_idx or 1]
+	return self:_voice_for_entry(entry)
 end
 
 function SoundboardGUI:_rebuild_categories()
@@ -502,13 +516,24 @@ function SoundboardGUI:_rebuild_categories()
 	end
 
 	local custom_cat = { name = "CUSTOM / SPECIAL", mode = "sfx", items = {} }
-	for _, item in ipairs(self.STATIC_CATEGORIES[1].items) do
-		table.insert(custom_cat.items, item)
+	local custom_seen = {}
+	local statics = type(self.STATIC_CATEGORIES) == "table" and self.STATIC_CATEGORIES or {}
+	local first = statics[1]
+	if type(first) == "table" and type(first.items) == "table" then
+		for _, item in ipairs(first.items) do
+			if type(item) == "table" and type(item.id) == "string" and not custom_seen[item.id] then
+				custom_seen[item.id] = true
+				table.insert(custom_cat.items, item)
+			end
+		end
 	end
 	table.insert(cats, custom_cat)
 
-	for idx = 2, #self.STATIC_CATEGORIES do
-		table.insert(cats, self.STATIC_CATEGORIES[idx])
+	for idx = 2, #statics do
+		local cat = statics[idx]
+		if type(cat) == "table" and type(cat.name) == "string" and type(cat.items) == "table" then
+			table.insert(cats, cat)
+		end
 	end
 
 	-- 1. ACTIVE HEIST DIALOGS (split into [ALL HEAR] character lines and [BAIN/MAP] global lines)
@@ -547,9 +572,9 @@ function SoundboardGUI:_rebuild_categories()
 					for eid, el in pairs(script._elements) do
 						local vals = type(el) == "table" and el._values
 						local ev = type(vals) == "table" and vals.sound_event
+						local edesc = (type(el) == "table" and type(el._editor_name) == "string" and el._editor_name ~= "") and el._editor_name or tostring(eid)
 						if is_valid_event_name(ev) and not map_seen[ev] and not is_music_item(ev, edesc) then
 							map_seen[ev] = true
-							local edesc = (type(el._editor_name) == "string" and el._editor_name ~= "") and el._editor_name or tostring(eid)
 							local entry = {
 								id = ev,
 								edesc = edesc,
@@ -611,8 +636,9 @@ function SoundboardGUI:_rebuild_categories()
 		local injected = {}
 		for _, mitem in ipairs(map_items) do
 			local low_all = string.lower(mitem.id .. " " .. (mitem.edesc or ""))
-			if (string.find(low_all, "witch", 1, true) or string.find(low_all, "l4d", 1, true)) and not injected[mitem.id] then
+			if (string.find(low_all, "witch", 1, true) or string.find(low_all, "l4d", 1, true)) and not injected[mitem.id] and not custom_seen[mitem.id] then
 				injected[mitem.id] = true
+				custom_seen[mitem.id] = true
 				table.insert(custom_cat.items, {
 					id = mitem.id,
 					name = "[Map Auto] " .. mitem.id,
@@ -749,7 +775,12 @@ function SoundboardGUI:_rebuild_categories()
 		end
 	end
 
+	if type(self._cat_idx) ~= "number" or self._cat_idx < 1 or self._cat_idx > #cats then
+		self._cat_idx = 1
+	end
 	self.CATEGORIES = cats
+	self._rebuild_level = self:_get_current_level_id()
+	self._last_rebuild_t = TimerManager and TimerManager:game() and TimerManager:game():time() or 0
 end
 
 function SoundboardGUI:_get_sound_source()
@@ -776,7 +807,7 @@ function SoundboardGUI:_get_sound_source()
 	return self._sound_source
 end
 
-function SoundboardGUI:stop_sounds(from_remote)
+function SoundboardGUI:stop_sounds()
 	local player = managers and managers.player and managers.player:player_unit()
 	if alive(player) then
 		if player:sound_source() then
@@ -797,17 +828,10 @@ function SoundboardGUI:stop_sounds(from_remote)
 	if managers and managers.menu and managers.menu._sound_source then
 		pcall(function() managers.menu._sound_source:stop() end)
 	end
-	if managers and managers.dialog then
-		pcall(function()
-			if managers.dialog._narrator_sound then
-				managers.dialog._narrator_sound:stop()
-			end
-			if managers.dialog.stop then
-				managers.dialog:stop()
-			elseif managers.dialog.stop_all then
-				managers.dialog:stop_all()
-			end
-		end)
+	-- Only the narrator voice of this mod is stopped. managers.dialog:stop()
+	-- also kills mission and objective dialog, which desyncs the game.
+	if managers and managers.dialog and managers.dialog._narrator_sound then
+		pcall(function() managers.dialog._narrator_sound:stop() end)
 	end
 	if self._last_sfx_id then
 		local last = self._last_sfx_id
@@ -815,8 +839,7 @@ function SoundboardGUI:stop_sounds(from_remote)
 		self:_try_post_id("stop_" .. last)
 		self._last_sfx_id = nil
 	end
-	if not from_remote and self._mode == "say" then
-	end
+	self._last_say_t = 0
 	self:restore_player_voice()
 	self._status = "Stopped SFX & Voice Reset"
 	if self._status_txt then local lvl_now = self:_get_current_level_id()
@@ -836,6 +859,48 @@ function SoundboardGUI:play_selected()
 	return false
 end
 
+-- Drop the workspace and forget its panel handles.
+function SoundboardGUI:_destroy_workspace()
+	if self._ws then
+		local ws = self._ws
+		self._ws = nil
+		if Overlay and Overlay.gui then
+			pcall(function() Overlay:gui():destroy_workspace(ws) end)
+		end
+	end
+	self._root = nil
+	self._win = nil
+	self._mode_btn, self._mode_bg, self._mode_txt = nil, nil, nil
+	self._voice_btn, self._voice_bg, self._voice_txt = nil, nil, nil
+	self._stop_btn, self._stop_bg = nil, nil
+	self._close_btn, self._close_bg = nil, nil
+	self._search_box, self._search_txt = nil, nil
+	self._status_txt = nil
+	self._cat_buttons = {}
+	self._item_buttons = {}
+end
+
+-- Give mouse, keyboard and the player controller back. Safe to call twice
+-- and safe after a death or a level change (the old objects are gone then).
+function SoundboardGUI:release_input()
+	if self._ws and self._ws.disconnect_keyboard then
+		pcall(function() self._ws:disconnect_keyboard() end)
+	end
+	if managers and managers.mouse_pointer and managers.mouse_pointer.remove_mouse then
+		pcall(function() managers.mouse_pointer:remove_mouse("gsb_mouse_pointer") end)
+	end
+	if self._locked_controller then
+		local ctrl = self._locked_controller
+		self._locked_controller = nil
+		local player = managers and managers.player and managers.player:player_unit()
+		local current = alive(player) and player:base() and player:base():controller()
+		local target = current or ctrl
+		if target and target.set_enabled then
+			pcall(function() target:set_enabled(true) end)
+		end
+	end
+end
+
 function SoundboardGUI:toggle()
 	local now = TimerManager and TimerManager:game() and TimerManager:game():time() or 0
 	if self._last_toggle_t and (now - self._last_toggle_t) < 0.12 then
@@ -845,14 +910,18 @@ function SoundboardGUI:toggle()
 	if self._visible then
 		self:hide()
 	else
-		local ok, err = pcall(function() self:show() end)
+		local ok = pcall(function() self:show() end)
 		if not ok then
 			self._visible = false
-			if self._ws then
-				pcall(function() Overlay:gui():destroy_workspace(self._ws) end)
-				self._ws = nil
+			self:release_input()
+			self:_destroy_workspace()
+			local ok2 = pcall(function() self:_build_gui(); self:show() end)
+			if not ok2 then
+				self._visible = false
+				self:release_input()
+				self:_destroy_workspace()
+				self._status = "GUI error"
 			end
-			pcall(function() self:_build_gui(); self:show() end)
 		end
 	end
 end
@@ -861,74 +930,84 @@ function SoundboardGUI:show()
 	if self._visible then return end
 	self._skip_next_text = true
 
-	local prev_count = #self.CATEGORIES
-	self:_rebuild_categories()
-	if not self._ws or #self.CATEGORIES ~= prev_count then
-		if self._ws then
-			pcall(function() Overlay:gui():destroy_workspace(self._ws) end)
-			self._ws = nil
-		end
-		self:_build_gui()
+	-- The full tweak_data scan is slow. Rebuild only when the level changed,
+	-- the list is empty, or the cache is older than 10 s.
+	local now = TimerManager and TimerManager:game() and TimerManager:game():time() or 0
+	local level = self:_get_current_level_id()
+	local prev_count = #(self.CATEGORIES or {})
+	local stale = (prev_count == 0)
+		or (level ~= self._rebuild_level)
+		or (not self._last_rebuild_t)
+		or ((now - self._last_rebuild_t) > 10)
+	if stale then
+		self:_rebuild_categories()
+	end
+
+	if not self._ws or stale or #self.CATEGORIES ~= prev_count then
+		self:_destroy_workspace()
 	end
 
 	if not self._ws then
-		self:_build_gui()
+		local ok_build = pcall(function() self:_build_gui() end)
+		if not ok_build or not self._ws then
+			self:release_input()
+			self:_destroy_workspace()
+			self._visible = false
+			return
+		end
 	end
+
 	self._visible = true
-	if self._ws and self._ws.show then
-		self._ws:show()
+	if self._ws.show then
+		pcall(function() self._ws:show() end)
 	end
 	self:_refresh_list()
 
-	if self._ws and self._ws.connect_keyboard and Input and Input:keyboard() then
-		self._ws:connect_keyboard(Input:keyboard())
+	if self._ws.connect_keyboard and Input and Input:keyboard() then
+		pcall(function() self._ws:connect_keyboard(Input:keyboard()) end)
 	end
 	if self._root then
-		self._root:enter_text(callback(self, self, "_on_enter_text"))
-		self._root:key_press(callback(self, self, "_on_key_press"))
+		pcall(function() self._root:enter_text(callback(self, self, "_on_enter_text")) end)
+		pcall(function() self._root:key_press(callback(self, self, "_on_key_press")) end)
 	end
 
 	local player = managers and managers.player and managers.player:player_unit()
 	if alive(player) and player:base() and player:base():controller() then
+		if self._locked_controller then self:release_input() end
 		self._locked_controller = player:base():controller()
 		pcall(function() self._locked_controller:set_enabled(false) end)
 	end
 
 	if managers and managers.mouse_pointer then
-		managers.mouse_pointer:use_mouse({
-			mouse_move = callback(self, self, "_on_mouse_move"),
-			mouse_press = callback(self, self, "_on_mouse_press"),
-			id = "gsb_mouse_pointer"
-		})
+		pcall(function()
+			managers.mouse_pointer:use_mouse({
+				mouse_move = callback(self, self, "_on_mouse_move"),
+				mouse_press = callback(self, self, "_on_mouse_press"),
+				id = "gsb_mouse_pointer"
+			})
+		end)
 		if managers.mouse_pointer.set_pointer_image then
-			managers.mouse_pointer:set_pointer_image("arrow")
+			pcall(function() managers.mouse_pointer:set_pointer_image("arrow") end)
 		end
 	end
 end
 
 function SoundboardGUI:hide()
-	if not self._visible then return end
+	local was_visible = self._visible
 	self._visible = false
 
-	-- Keep selected voice and selected/last item so playback continues after closing GUI
-	self:_apply_selected_voice()
+	-- Keep the workspace so playback can continue, but never leave a preview
+	-- voice on the player.
+	if was_visible then
+		self:_put_back_own_voice()
+	end
 
+	self:release_input()
 	if self._ws then
-		if self._ws.disconnect_keyboard then self._ws:disconnect_keyboard() end
-		self._ws:hide()
+		pcall(function() self._ws:hide() end)
 	end
-
-	if managers and managers.mouse_pointer then
-		managers.mouse_pointer:remove_mouse("gsb_mouse_pointer")
-	end
-
-	if self._locked_controller then
-		local player = managers and managers.player and managers.player:player_unit()
-		if alive(player) then
-			pcall(function() self._locked_controller:set_enabled(true) end)
-		end
-		self._locked_controller = nil
-	end
+	self._skip_next_text = false
+	self._scroll = 0
 end
 
 function SoundboardGUI:_build_gui()
@@ -1057,23 +1136,28 @@ function SoundboardGUI:_get_filtered_items()
 	local result = {}
 	if query ~= "" then
 		local seen = {}
-		for _, cat in ipairs(self.CATEGORIES) do
-			for _, item in ipairs(cat.items) do
-				local key = (item.mode or cat.mode) .. ":" .. tostring(item.id)
-				if not seen[key] and (string.find(string.lower(item.name), query, 1, true) or string.find(string.lower(tostring(item.id)), query, 1, true)) then
-					seen[key] = true
-					table.insert(result, {
-						id = item.id, ids = item.ids, auto_match = item.auto_match,
-						map_hint = item.map_hint, name = item.name, mode = item.mode or cat.mode,
-						mission_el = item.mission_el
-					})
+		for _, cat in ipairs(self.CATEGORIES or {}) do
+			if type(cat.items) == "table" then
+				for _, item in ipairs(cat.items) do
+					local key = (item.mode or cat.mode) .. ":" .. tostring(item.id)
+					if not seen[key] and (string.find(string.lower(tostring(item.name or "")), query, 1, true) or string.find(string.lower(tostring(item.id)), query, 1, true)) then
+						seen[key] = true
+						table.insert(result, {
+							id = item.id, ids = item.ids, auto_match = item.auto_match,
+							map_hint = item.map_hint, name = item.name, mode = item.mode or cat.mode,
+							mission_el = item.mission_el
+						})
+					end
 				end
 			end
 		end
 	else
-		if self._cat_idx > #self.CATEGORIES then self._cat_idx = 1 end
-		local cat = self.CATEGORIES[self._cat_idx]
-		if cat then
+		local cats = self.CATEGORIES or {}
+		if type(self._cat_idx) ~= "number" or self._cat_idx < 1 or self._cat_idx > #cats then
+			self._cat_idx = 1
+		end
+		local cat = cats[self._cat_idx]
+		if cat and type(cat.items) == "table" then
 			for _, item in ipairs(cat.items) do
 				table.insert(result, {
 					id = item.id, ids = item.ids, auto_match = item.auto_match,
@@ -1087,6 +1171,10 @@ function SoundboardGUI:_get_filtered_items()
 end
 
 function SoundboardGUI:_refresh_list()
+	if not (self._mode_txt and self._voice_txt and self._search_txt) then return end
+	if type(self._voice_idx) ~= "number" or not (self.VOICES and self.VOICES[self._voice_idx]) then
+		self._voice_idx = 1
+	end
 	for i, btn in ipairs(self._cat_buttons) do
 		local selected = (i == self._cat_idx) and (self._search == "")
 		btn.bg:set_color(selected and Color(1, 0.26, 0.16, 0.22) or Color(1, 0.16, 0.17, 0.21))
@@ -1095,7 +1183,7 @@ function SoundboardGUI:_refresh_list()
 
 	self._mode_txt:set_text(self._mode == "say" and "MODE: ALL HEAR (LOBBY)" or "MODE: LOCAL ONLY")
 	self._mode_txt:set_color(self._mode == "say" and Color(1, 0.45, 1, 0.55) or Color(1, 1, 0.75, 0.35))
-	self._voice_txt:set_text("VOICE: " .. self.VOICES[self._voice_idx].label)
+	self._voice_txt:set_text("VOICE: " .. self:_voice_label())
 
 	if self._search == "" then
 		self._search_txt:set_text("Search... (type here)")
@@ -1150,7 +1238,18 @@ function SoundboardGUI:_try_post_id(id)
 	return false
 end
 
-function SoundboardGUI:_play_direct_sfx(id, sync_to_all_peers)
+-- Other clients hear one Wwise event through the game's own
+-- "sync_player_sound" RPC. The receiver posts the same event on our unit, so a
+-- peer hears it even without this mod. The receiver only accepts it in game.
+function SoundboardGUI:_broadcast_play(event_id)
+	if type(event_id) ~= "string" or event_id == "" then return false end
+	local player = managers and managers.player and managers.player:player_unit()
+	if not alive(player) or type(player.network) ~= "function" then return false end
+	local ok = pcall(function() player:network():send("sync_player_sound", event_id, "nil") end)
+	return ok
+end
+
+function SoundboardGUI:_play_direct_sfx(id, sync)
 	local played_ev = nil
 	if self:_try_post_id(id) then
 		played_ev = id
@@ -1189,11 +1288,11 @@ function SoundboardGUI:_play_direct_sfx(id, sync_to_all_peers)
 		end
 	end
 
-	if played_ev and sync_to_all_peers then
-		-- 1) Native vanilla peer broadcast (skip_prefix = true via raw say RPC so players WITHOUT mods hear exact Wwise event)
-		-- 2) Fallback sync for mod users in case host DAHM filters raw say RPCs
+	-- The event is local only. Send it to the other clients through the game's own
+	-- sound RPC so they hear it too.
+	if played_ev and sync then
+		self:_broadcast_play(played_ev)
 	end
-
 	return played_ev ~= nil, played_ev
 end
 
@@ -1206,10 +1305,27 @@ function SoundboardGUI:_play_item(item)
 	local player = managers and managers.player and managers.player:player_unit()
 
 	if item_type == "say" and alive(player) and player:sound() then
-		self:_apply_selected_voice()
-		player:sound()._speaking = nil
-		self:_apply_selected_voice()
-		local ok_say, say_res = pcall(function() return player:sound():say(item.id, is_lobby_sync, false) end)
+		-- An explicit voice selection wins. A "[Hox]" / "[Wolf]" name tag picks
+		-- the voice only while DEFAULT is selected, and the voice is set back
+		-- after the call, so no stale voice stays on the player.
+		local forced = nil
+		if self:_is_default_voice() then
+			forced = self:_resolve_forced_voice_from_name(item.name)
+		end
+		self:_set_unit_voice(forced or self:get_selected_voice_id())
+		pcall(function() player:sound()._speaking = nil end)
+		self._voice_override_active = true
+		local ok_say, say_res = pcall(function() return player:sound():say(item.id, is_lobby_sync) end)
+		self._voice_override_active = nil
+		-- say() can sync only the names from the game's own speech list. Send the
+		-- other lines with the sound RPC so the other players still hear them.
+		if ok_say and say_res and is_lobby_sync then
+			local map = PlayerSound and PlayerSound._event_id_transl_map
+			if type(map) ~= "table" or not map[item.id] then
+				self:_broadcast_play(item.id)
+			end
+		end
+		self:_put_back_own_voice()
 		if not (ok_say and say_res) then
 			local ok_sfx, actual_ev = self:_play_direct_sfx(item.id, is_lobby_sync)
 			if ok_sfx then
@@ -1245,6 +1361,7 @@ function SoundboardGUI:_play_item(item)
 			if ok_el then
 				actual_ev = item.id
 				ok2 = true
+				self:_broadcast_play(item.id)
 			end
 		end
 		self._status = (ok2 and ((is_lobby_sync and "ALL HEAR (MAP): " or "LOCAL MAP: ") .. (actual_ev or item.id))) or ("Unloaded: " .. item.id)
@@ -1305,6 +1422,8 @@ function SoundboardGUI:_play_item(item)
 		end
 		if played_id then
 			if host_synced then
+				-- A mission element runs on one client only, so send the event out.
+				self:_broadcast_play(played_id)
 				self._status = "ALL HEAR (HOST MAP): " .. played_id
 			else
 				self._status = (is_lobby_sync and "ALL HEAR (SFX): " or "LOCAL SFX: ") .. played_id
@@ -1342,6 +1461,7 @@ end
 
 function SoundboardGUI:_on_mouse_press(o, button, x, y)
 	if not self._visible then return end
+	if not (self._root and self._close_btn and self._stop_btn and self._search_box and self._mode_btn and self._voice_btn) then return end
 
 	if button == Idstring("mouse wheel down") then
 		if self._filtered_count and self._filtered_count > #self._item_buttons then
@@ -1356,19 +1476,18 @@ function SoundboardGUI:_on_mouse_press(o, button, x, y)
 		end
 		return
 	elseif button == Idstring("1") then
-		self:stop_sounds(false)
+		self:stop_sounds()
 		return
 	end
 
 	if button ~= Idstring("0") then return end
 
 	if self._close_btn:inside(x, y) then self:hide() return end
-	if self._stop_btn:inside(x, y) then self:stop_sounds(false) return end
+	if self._stop_btn:inside(x, y) then self:stop_sounds() return end
 	if self._search_box:inside(x, y) then self._search = ""; self._scroll = 0; self:_refresh_list() return end
 	if self._mode_btn:inside(x, y) then self._mode = (self._mode == "say") and "sfx" or "say"; self:_refresh_list() return end
 	if self._voice_btn:inside(x, y) then
 		self._voice_idx = (self._voice_idx % #self.VOICES) + 1
-		self:_apply_selected_voice()
 		self:_refresh_list()
 		return
 	end
@@ -1414,5 +1533,29 @@ function SoundboardGUI:_on_key_press(o, k)
 		end
 	elseif k == Idstring("esc") or k == Idstring("escape") then
 		self:hide()
+	end
+end
+
+-- Voice hook. The old version forced the selected voice on every say() call in
+-- the game, including AI units, and never put it back. Now only the local
+-- player's sound is touched, and only while the soundboard posts its own line.
+if PlayerSound and not SoundboardGUI._voice_hook_installed then
+	SoundboardGUI._voice_hook_installed = true
+	local _orig_playersound_say = PlayerSound.say
+	if type(_orig_playersound_say) == "function" then
+		function PlayerSound:say(sound_name, sync, skip_prefix, ...)
+			local gui = SoundboardGUI
+			if gui and gui._voice_override_active then
+				local unit = self._unit
+				local player = managers and managers.player and managers.player:player_unit()
+				if unit and alive(player) and unit == player then
+					local forced = gui.get_selected_voice_id and gui:get_selected_voice_id()
+					if forced then
+						pcall(function() gui:_set_unit_voice(forced) end)
+					end
+				end
+			end
+			return _orig_playersound_say(self, sound_name, sync, skip_prefix, ...)
+		end
 	end
 end
